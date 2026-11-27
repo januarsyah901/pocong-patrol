@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/januarsyah901/pocong-patrol/internal/config"
 	"github.com/januarsyah901/pocong-patrol/internal/db"
 	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
@@ -20,6 +22,7 @@ import (
 )
 
 type sample struct {
+	DedupPair        string          `json:"dedup_pair"`
 	ID               string          `json:"id"`
 	Text             string          `json:"text"`
 	Category         domain.Category `json:"category"`
@@ -98,12 +101,13 @@ func run(ctx context.Context, dataset string) error {
 	defer pool.Close()
 	geo := geocoder.NewNominatim(sqlc.New(pool), bbox, os.Getenv("NOMINATIM_USER_AGENT"))
 	engine := extractor.NewHTTPJSONExtractor(disabled)
-	return evaluate(ctx, samples, engine, geo, bbox)
+	return evaluate(ctx, samples, engine, geo, bbox, pool)
 }
 
-func evaluate(ctx context.Context, samples []sample, engine *extractor.HTTPJSONExtractor, geo geocoder.Geocoder, bbox config.BBox) error {
+func evaluate(ctx context.Context, samples []sample, engine *extractor.HTTPJSONExtractor, geo geocoder.Geocoder, bbox config.BBox, pool *pgxpool.Pool) error {
 	var categories, nonReports, locations score
 	fallbackCount := 0
+	resolved := make(map[string]dedupInput)
 	fmt.Println("Location scoring: in-bounds result within 500 m of the expected coordinates.")
 	for _, item := range samples {
 		result, err := engine.Extract(ctx, extractor.CitizenMessage{Text: item.Text})
@@ -133,6 +137,11 @@ func evaluate(ctx context.Context, samples []sample, engine *extractor.HTTPJSONE
 			}
 			hit := false
 			if found && point.Within(bbox) {
+				source := domain.GeoGeocoded
+				if item.Pin != nil {
+					source = domain.GeoPin
+				}
+				resolved[item.ID] = dedupInput{result.Category, point, source}
 				distance := distanceMeters(point, *item.ExpectedLocation)
 				hit = distance <= 500
 				location = fmt.Sprintf("%.6f,%.6f (%.0f m from expected, match=%t)", point.Lat, point.Lng, distance, hit)
@@ -147,6 +156,9 @@ func evaluate(ctx context.Context, samples []sample, engine *extractor.HTTPJSONE
 	nonReportPass := nonReports.print("Bukan_laporan detection", 80)
 	locationPass := locations.print("Location resolution", 70)
 	fmt.Printf("Keyword fallback used on %d/%d messages.\n", fallbackCount, len(samples))
+	if err := evaluateDedup(ctx, pool, samples, resolved, fallbackCount > 0); err != nil {
+		return err
+	}
 	if !categoryPass || !nonReportPass || !locationPass {
 		switch {
 		case engine.FallbackOnly():

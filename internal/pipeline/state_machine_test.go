@@ -214,6 +214,8 @@ func (db *conversationDB) QueryRow(_ context.Context, query string, _ ...any) pg
 			*dest[7].(*pgtype.Timestamptz) = c.ExpiresAt
 			return nil
 		})
+	case "FindDedupCandidate":
+		return scanRow(func(...any) error { return pgx.ErrNoRows })
 	case "CreateIntakeIssue":
 		db.issues++
 		return scanRow(func(dest ...any) error {

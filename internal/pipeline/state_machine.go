@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"path"
 	"strings"
 	"time"
@@ -152,16 +151,14 @@ func (m ChatStateMachine) handle(ctx context.Context, q *sqlc.Queries, job sqlc.
 		return nil
 	}
 
-	code, err := persistReport(ctx, q, job, result, text, point, source, photo)
+	confirmation, err := persistReport(ctx, q, job, result, text, point, source, photo)
 	if err != nil {
 		return err
 	}
 	if err := reset(domain.StateConfirmed); err != nil {
 		return err
 	}
-	category := strings.ReplaceAll(string(result.Category), "_", " ")
-	label := strings.Join(strings.Fields(point.Label), " ")
-	if err := reply(fmt.Sprintf("Laporan %s diterima.\n%s di %s (tingkat %s).", code, category, label, result.Severity)); err != nil {
+	if err := reply(confirmation); err != nil {
 		return err
 	}
 	keepPhoto = true

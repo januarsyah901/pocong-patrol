@@ -4,18 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/januarsyah901/pocong-patrol/internal/config"
-	"github.com/januarsyah901/pocong-patrol/internal/domain"
-	"github.com/januarsyah901/pocong-patrol/internal/geocoder"
-	"github.com/januarsyah901/pocong-patrol/internal/media"
-
 	"github.com/januarsyah901/pocong-patrol/internal/crypto"
 	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
+	"github.com/januarsyah901/pocong-patrol/internal/domain"
 	"github.com/januarsyah901/pocong-patrol/internal/extractor"
+	"github.com/januarsyah901/pocong-patrol/internal/geocoder"
+	"github.com/januarsyah901/pocong-patrol/internal/media"
 	"github.com/januarsyah901/pocong-patrol/internal/ratelimit"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
@@ -107,37 +106,17 @@ func (p *Processor) resolveLocation(ctx context.Context, result extractor.Extrac
 	return point, domain.GeoGeocoded, found && point.Within(p.bbox)
 }
 
-// The worker wraps these writes in a savepoint within the job transaction.
+// The worker wraps report persistence and conversation changes in the same savepoint.
 func persistReport(ctx context.Context, queries *sqlc.Queries, job sqlc.Job, result extractor.Extraction,
 	text string, point geocoder.Point, source domain.GeoSource, photo string) (string, error) {
-	for range 10 {
-		code, err := domain.GenerateTicketCode()
-		if err != nil {
-			return "", errors.New("generate intake ticket")
-		}
-		id, err := queries.CreateIntakeIssue(ctx, sqlc.CreateIntakeIssueParams{
-			TicketCode: code, Category: string(result.Category), Severity: string(result.Severity),
-			Lng: point.Lng, Lat: point.Lat, CentroidSource: string(source), Summary: result.Summary,
-			LocationLabel: point.Label, NeedsReview: result.NeedsReview,
-		})
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return "", errors.New("create intake issue")
-		}
-		if err := queries.InsertIntakeReport(ctx, sqlc.InsertIntakeReportParams{
-			IssueID: id, ReporterID: job.ReporterID, Wamid: job.Wamid,
-			RawText: pgtype.Text{String: text, Valid: true}, Lat: point.Lat, Lng: point.Lng,
-			GeoSource: string(source), PhotoUrl: pgtype.Text{String: photo, Valid: photo != ""},
-			Confidence: result.Confidence, NeedsReview: result.NeedsReview,
-		}); err != nil {
-			return "", errors.New("insert intake report")
-		}
-		if err := queries.InsertIntakeStatusEvent(ctx, id); err != nil {
-			return "", errors.New("insert intake status event")
-		}
-		return code, nil
+	receipt, err := (DedupEngine{}).Record(ctx, queries, job, result, text, point, source, photo)
+	if err != nil {
+		return "", err
 	}
-	return "", errors.New("could not allocate unique intake ticket")
+	if receipt.Merged {
+		return fmt.Sprintf("Laporan %s diterima.\n%d warga sudah melaporkan lokasi ini.", receipt.TicketCode, receipt.ReportCount), nil
+	}
+	category := strings.ReplaceAll(string(result.Category), "_", " ")
+	label := strings.Join(strings.Fields(point.Label), " ")
+	return fmt.Sprintf("Laporan %s diterima.\n%s di %s (tingkat %s).", receipt.TicketCode, category, label, result.Severity), nil
 }
