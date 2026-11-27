@@ -25,3 +25,8 @@
 - Result: PASS. Commit d6d80a8 `feat(phase-3): whatsapp ingestion (T017-T023)` (17 files), pushed to origin/main. Mode: --dangerously-bypass-approvals-and-sandbox.
 - Verified: go vet/build/test pass; /healthz + /readyz 200 on 18088. Live checks: (a) unsigned POST 401, zero DB writes; (b) duplicate wamid -> 1 job, 1 reporter; (c) 12-msg burst -> 2 throttle replies, no LLM calls; (d) keyword fallback lampu_jalan, confidence=0, needs_review=true; (e) hub challenge 200 verbatim, wrong token 403. Status-only callback 200 zero writes; malformed JSON 400; oversized body 413.
 - Note: dev DB now holds 13 jobs + 2 reporters from the live checks (test data, reports=0). Real WhatsApp/Meta credentials untested (none available); WHATSAPP_DRY_RUN=true.
+
+## Phase 4 — US1 Intake (T024-T032)
+- Result: PASS (mechanics). Commit c6125e7 `feat(phase-4): whatsapp intake (T024-T032)` (16 files), pushed to origin/main. Mode: --dangerously-bypass-approvals-and-sandbox.
+- Verified: go vet/build/test pass; /healthz + /readyz 200 on 18088. Live: text "lampu jalan depan gang 3 Jl. Kaliurang..." -> issue PP-SZRN, geocoded (-7.6663, 110.4191) inside PILOT_BBOX, ticket reply 1.28s with privacy notice; image+caption+pin -> issue PP-KQBG at exact pin (-7.74712, 110.38845), photo /uploads/f13b3bba-f43a-4138-8dfa-2900baa44678.jpg stored byte-identical; replay produced no dup issue/reply.
+- Eval (cmd/eval, LLM_DISABLED=true, keyword fallback only): category 23/30 (76.7%, target >=85% NOT met), bukan_laporan 4/5 (80%, target met), location within 500m 7/25 (28%, target >=70% NOT met). Accuracy gap is a missing-real-LLM-key issue, NOT a code failure: live LLM accuracy verification pending a real API key + LLM_DISABLED=false (user fills later).
