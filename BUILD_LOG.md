@@ -20,3 +20,8 @@
 - Mode used: codex exec --dangerously-bypass-approvals-and-sandbox (attempt 1 with --approve-for-me stopped after T008: sandbox blocked Go stdlib + docker socket; diagnosed, escalated).
 - Fixes found during verification: host ports 8080 (AdGuard) and 18080 (another stack) are taken — .env PORT=18088 (container still 8080). Cold boot once raced Postgres (single connect attempt) — fixed with 10x1s DB connect retry. Transition matrix: plan.md §6.4 cells are blank, so the matrix was derived from spec.md FR-015/FR-016 + US5 acceptance (9 allowed transitions, ditolak terminal) with tests.
 - Verified: go vet/build/test pass; cold `docker compose up --build` boots first try; /healthz 200, /readyz 200 (PostGIS 3.4 / extension 3.4.3); 8 tables + schema_migrations; restart applies 0 migrations; .env gitignored, no secrets staged.
+
+## Phase 3 — US6 Ingestion (T017-T023)
+- Result: PASS. Commit d6d80a8 `feat(phase-3): whatsapp ingestion (T017-T023)` (17 files), pushed to origin/main. Mode: --dangerously-bypass-approvals-and-sandbox.
+- Verified: go vet/build/test pass; /healthz + /readyz 200 on 18088. Live checks: (a) unsigned POST 401, zero DB writes; (b) duplicate wamid -> 1 job, 1 reporter; (c) 12-msg burst -> 2 throttle replies, no LLM calls; (d) keyword fallback lampu_jalan, confidence=0, needs_review=true; (e) hub challenge 200 verbatim, wrong token 403. Status-only callback 200 zero writes; malformed JSON 400; oversized body 413.
+- Note: dev DB now holds 13 jobs + 2 reporters from the live checks (test data, reports=0). Real WhatsApp/Meta credentials untested (none available); WHATSAPP_DRY_RUN=true.
