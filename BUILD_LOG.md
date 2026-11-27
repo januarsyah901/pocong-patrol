@@ -15,3 +15,8 @@
 ## Phase 2 — Foundational (T007-T016)
 - Attempt 1: codex exec --approve-for-me (workspace sandbox). STOPPED after T008. Root causes (diagnosed by coordinator): sandbox blocked Go stdlib reads outside the repo (spurious "package strings is not in std") and blocked /var/run/docker.sock ("permission denied") — user IS in the docker group and Go works fine outside the sandbox. No commit made. T007 (config) + T008 (migrations) files exist uncommitted; .env created with random dev values, gitignored.
 - Attempt 2: escalated to --dangerously-bypass-approvals-and-sandbox (authorized: own machine/project). Status: running.
+
+- Phase 2 result: PASS. Commit 0851ea7 `feat(phase-2): foundation (T007-T016)` (23 files), pushed to origin/main.
+- Mode used: codex exec --dangerously-bypass-approvals-and-sandbox (attempt 1 with --approve-for-me stopped after T008: sandbox blocked Go stdlib + docker socket; diagnosed, escalated).
+- Fixes found during verification: host ports 8080 (AdGuard) and 18080 (another stack) are taken — .env PORT=18088 (container still 8080). Cold boot once raced Postgres (single connect attempt) — fixed with 10x1s DB connect retry. Transition matrix: plan.md §6.4 cells are blank, so the matrix was derived from spec.md FR-015/FR-016 + US5 acceptance (9 allowed transitions, ditolak terminal) with tests.
+- Verified: go vet/build/test pass; cold `docker compose up --build` boots first try; /healthz 200, /readyz 200 (PostGIS 3.4 / extension 3.4.3); 8 tables + schema_migrations; restart applies 0 migrations; .env gitignored, no secrets staged.
