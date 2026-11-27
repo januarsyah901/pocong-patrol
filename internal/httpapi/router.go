@@ -39,7 +39,12 @@ func NewRouter(pool *pgxpool.Pool, logger *slog.Logger, cfg config.Config) http.
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ready", "postgis": version})
 	})
-	mountPublicRoutes(router, sqlc.New(pool), media.UploadDirectory)
+	queries := sqlc.New(pool)
+	mountPublicRoutes(router, queries, media.UploadDirectory)
+	mountAdminRoutes(router, &adminAuth{queries: queries, secret: cfg.AdminJWTSecret}, adminHandler{queries: queries, db: pool})
+	router.Get("/admin", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, web.Files, "admin.html")
+	})
 	router.Get("/*", http.FileServer(http.FS(web.Files)).ServeHTTP)
 	return router
 }
@@ -52,4 +57,17 @@ func mountPublicRoutes(router chi.Router, queries *sqlc.Queries, uploadDirectory
 	router.Get("/api/stats", public.stats)
 	router.Get("/uploads/{filename}", serveUpload(uploadDirectory))
 	router.Get("/uploads/*", http.NotFound)
+}
+
+func mountAdminRoutes(router chi.Router, auth *adminAuth, admin adminHandler) {
+	router.Route("/api/admin", func(r chi.Router) {
+		r.Post("/login", auth.login)
+		r.Group(func(r chi.Router) {
+			r.Use(auth.require)
+			r.Post("/logout", auth.logout)
+			r.Get("/issues", admin.issues)
+			r.Get("/issues/{id}", admin.issue)
+			r.Patch("/issues/{id}/status", admin.updateStatus)
+		})
+	})
 }
