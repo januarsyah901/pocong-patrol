@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/januarsyah901/pocong-patrol/internal/config"
 	"github.com/januarsyah901/pocong-patrol/internal/db"
-	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
 	"github.com/januarsyah901/pocong-patrol/internal/httpapi"
 	"github.com/januarsyah901/pocong-patrol/internal/pipeline"
+	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
 
 func main() {
@@ -51,7 +51,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),
-		Handler:           httpapi.NewRouter(pool, logger),
+		Handler:           httpapi.NewRouter(pool, logger, cfg),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	listener, err := net.Listen("tcp", server.Addr)
@@ -60,11 +60,15 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	workersCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
+	var client whatsapp.WhatsAppClient = whatsapp.DryRunClient{Logger: logger}
+	if !cfg.WhatsAppDryRun {
+		client = whatsapp.NewGraphClient(cfg.WhatsAppPhoneNumberID, cfg.WhatsAppAccessToken)
+	}
+	processor := pipeline.NewProcessor(client, cfg.ReplyEncKey, cfg.LLMDisabled, logger)
 	workersDone := make(chan struct{})
 	go func() {
 		defer close(workersDone)
-		noop := pipeline.JobHandlerFunc(func(context.Context, sqlc.Job) error { return nil })
-		pipeline.RunWorkers(workersCtx, pool, noop, logger)
+		pipeline.RunWorkers(workersCtx, pool, processor, logger)
 	}()
 
 	serveErr := make(chan error, 1)

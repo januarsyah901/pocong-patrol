@@ -9,13 +9,17 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/januarsyah901/pocong-patrol/internal/config"
 	"github.com/januarsyah901/pocong-patrol/internal/db"
 	"github.com/januarsyah901/pocong-patrol/web"
 )
 
-func NewRouter(pool *pgxpool.Pool, logger *slog.Logger) http.Handler {
+func NewRouter(pool *pgxpool.Pool, logger *slog.Logger, cfg config.Config) http.Handler {
 	router := chi.NewRouter()
 	router.Use(withRequestID, logRequests(logger), recoverPanics(logger))
+	webhook := webhookHandler{db: pool, cfg: cfg, logger: logger}
+	router.Get("/webhook/whatsapp", webhook.verify)
+	router.Post("/webhook/whatsapp", webhook.receive)
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})

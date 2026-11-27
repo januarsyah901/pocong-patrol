@@ -12,14 +12,18 @@ import (
 type BBox struct{ MinLng, MinLat, MaxLng, MaxLat float64 }
 
 type Config struct {
-	DatabaseURL    string
-	PhonePepper    string
-	ReplyEncKey    [32]byte
-	AdminJWTSecret string
-	Port           int
-	WhatsAppDryRun bool
-	LLMDisabled    bool
-	PilotBBox      BBox
+	DatabaseURL           string
+	PhonePepper           string
+	ReplyEncKey           [32]byte
+	AdminJWTSecret        string
+	Port                  int
+	WhatsAppAppSecret     string
+	WhatsAppVerifyToken   string
+	WhatsAppAccessToken   string
+	WhatsAppPhoneNumberID string
+	WhatsAppDryRun        bool
+	LLMDisabled           bool
+	PilotBBox             BBox
 }
 
 func Load() (Config, error) {
@@ -27,10 +31,16 @@ func Load() (Config, error) {
 	cfg.DatabaseURL = os.Getenv("DATABASE_URL")
 	cfg.PhonePepper = os.Getenv("PHONE_PEPPER")
 	cfg.AdminJWTSecret = os.Getenv("ADMIN_JWT_SECRET")
+	cfg.WhatsAppAppSecret = os.Getenv("WHATSAPP_APP_SECRET")
+	cfg.WhatsAppVerifyToken = os.Getenv("WHATSAPP_VERIFY_TOKEN")
+	cfg.WhatsAppAccessToken = os.Getenv("WHATSAPP_ACCESS_TOKEN")
+	cfg.WhatsAppPhoneNumberID = os.Getenv("WHATSAPP_PHONE_NUMBER_ID")
 	for _, secret := range []struct{ name, value string }{
 		{"DATABASE_URL", cfg.DatabaseURL},
 		{"PHONE_PEPPER", cfg.PhonePepper},
 		{"ADMIN_JWT_SECRET", cfg.AdminJWTSecret},
+		{"WHATSAPP_APP_SECRET", cfg.WhatsAppAppSecret},
+		{"WHATSAPP_VERIFY_TOKEN", cfg.WhatsAppVerifyToken},
 	} {
 		if strings.TrimSpace(secret.value) == "" {
 			return Config{}, fmt.Errorf("%s is required", secret.name)
@@ -48,6 +58,9 @@ func Load() (Config, error) {
 	cfg.WhatsAppDryRun, err = strconv.ParseBool(envOr("WHATSAPP_DRY_RUN", "true"))
 	if err != nil {
 		return Config{}, fmt.Errorf("WHATSAPP_DRY_RUN must be a boolean")
+	}
+	if !cfg.WhatsAppDryRun && (strings.TrimSpace(cfg.WhatsAppAccessToken) == "" || strings.TrimSpace(cfg.WhatsAppPhoneNumberID) == "") {
+		return Config{}, fmt.Errorf("WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are required outside dry-run mode")
 	}
 	cfg.LLMDisabled, err = strconv.ParseBool(envOr("LLM_DISABLED", "true"))
 	if err != nil {

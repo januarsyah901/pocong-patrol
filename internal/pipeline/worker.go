@@ -23,13 +23,13 @@ const (
 
 // JobHandler processes a claimed job. Errors must be safe to persist in last_error.
 type JobHandler interface {
-	HandleJob(context.Context, sqlc.Job) error
+	HandleJob(context.Context, *sqlc.Queries, sqlc.Job) error
 }
 
-type JobHandlerFunc func(context.Context, sqlc.Job) error
+type JobHandlerFunc func(context.Context, *sqlc.Queries, sqlc.Job) error
 
-func (f JobHandlerFunc) HandleJob(ctx context.Context, job sqlc.Job) error {
-	return f(ctx, job)
+func (f JobHandlerFunc) HandleJob(ctx context.Context, queries *sqlc.Queries, job sqlc.Job) error {
+	return f(ctx, queries, job)
 }
 
 // RunWorkers polls for work until ctx is canceled, then waits for claimed jobs to finish.
@@ -86,7 +86,7 @@ func processNext(ctx context.Context, pool *pgxpool.Pool, handler JobHandler) er
 	}
 
 	jobCtx, cancel := context.WithTimeout(drainCtx, jobTimeout)
-	jobErr := handler.HandleJob(jobCtx, job)
+	jobErr := handler.HandleJob(jobCtx, queries, job)
 	cancel()
 
 	updateCtx, cancelUpdate := context.WithTimeout(drainCtx, updateTimeout)

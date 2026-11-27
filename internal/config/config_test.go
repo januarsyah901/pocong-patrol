@@ -16,10 +16,12 @@ func TestParseBBox(t *testing.T) {
 
 func TestLoadRejectsMissingSecrets(t *testing.T) {
 	values := map[string]string{
-		"DATABASE_URL":     "postgres://localhost/test",
-		"PHONE_PEPPER":     "test-pepper",
-		"ADMIN_JWT_SECRET": "test-secret",
-		"REPLY_ENC_KEY":    "0000000000000000000000000000000000000000000000000000000000000001",
+		"WHATSAPP_APP_SECRET":   "test-app-secret",
+		"WHATSAPP_VERIFY_TOKEN": "test-verify-token",
+		"DATABASE_URL":          "postgres://localhost/test",
+		"PHONE_PEPPER":          "test-pepper",
+		"ADMIN_JWT_SECRET":      "test-secret",
+		"REPLY_ENC_KEY":         "0000000000000000000000000000000000000000000000000000000000000001",
 	}
 	for key, value := range values {
 		t.Setenv(key, value)
