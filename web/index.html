@@ -4,8 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pocong Patrol</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" crossorigin=""></script>
+  <script defer src="/js/api.js"></script>
+  <script defer src="/js/map.js"></script>
+  <style>
+    body { margin: 0; color: #202124; background: #fff; font: 1rem system-ui, sans-serif; }
+    header, #legend, #map-message, #issue-drawer { padding: .75rem 1rem; }
+    h1 { margin: 0 0 .75rem; font-size: 1.4rem; }
+    #filters, #legend ul { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+    #filters label { display: flex; align-items: center; gap: .35rem; }
+    select, button { font: inherit; min-height: 2.75rem; }
+    #map { height: 62vh; min-height: 18rem; background: #363636; }
+    #legend ul { padding: 0; margin: .4rem 0; list-style: none; }
+    #map-message:empty, #detail-message:empty { display: none; }
+    .marker-symbol {
+      display: grid; place-items: center; width: 100%; height: 100%;
+      box-sizing: border-box; border: 2px solid #fff; border-radius: 50%;
+      background: var(--marker-color); color: #fff; font: bold 14px system-ui;
+    }
+    #legend .marker-symbol { display: inline-grid; width: 1.5rem; height: 1.5rem; vertical-align: middle; }
+    #issue-drawer { box-sizing: border-box; width: min(100%, 26rem); max-height: 90vh; margin: auto 0 0 auto; }
+    #issue-drawer img { display: block; max-width: 100%; max-height: 40vh; object-fit: contain; }
+    #issue-drawer h2 { margin: .75rem 0; }
+    #issue-content dd { margin: 0 0 .5rem; }
+  </style>
 </head>
 <body>
-  <h1>Pocong Patrol</h1>
+  <header>
+    <h1>Pocong Patrol</h1>
+    <div id="filters" role="group" aria-label="Filter peta">
+      <label>Kategori
+        <select id="category">
+          <option value="">Semua</option>
+          <option value="lampu_jalan">Lampu jalan</option>
+          <option value="jalan_rusak">Jalan rusak</option>
+          <option value="drainase">Drainase</option>
+          <option value="infrastruktur_lain">Infrastruktur lain</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="status">
+          <option value="">Semua</option>
+          <option value="baru">Baru</option>
+          <option value="terverifikasi">Terverifikasi</option>
+          <option value="diproses">Diproses</option>
+          <option value="selesai">Selesai</option>
+          <option value="ditolak">Ditolak</option>
+          <option value="dibuka_kembali">Dibuka kembali</option>
+        </select>
+      </label>
+      <label>Keparahan
+        <select id="severity">
+          <option value="">Semua</option>
+          <option value="rendah">Rendah</option>
+          <option value="sedang">Sedang</option>
+          <option value="tinggi">Tinggi</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="heatmap"> Peta kepadatan</label>
+    </div>
+  </header>
+  <main>
+    <div id="map" role="region" aria-label="Peta laporan lingkungan"></div>
+    <p id="map-message" role="status"></p>
+    <section id="legend" aria-label="Legenda peta">
+      <strong>Status laporan</strong>
+      <ul id="status-legend"></ul>
+      <span>Ukuran penanda mengikuti jumlah laporan (1, 2–4, 5+).</span>
+    </section>
+    <dialog id="issue-drawer" aria-labelledby="detail-title">
+      <form method="dialog"><button>Tutup</button></form>
+      <h2 id="detail-title">Detail laporan</h2>
+      <p id="detail-message" role="status"></p>
+      <div id="issue-content"></div>
+    </dialog>
+  </main>
 </body>
 </html>
