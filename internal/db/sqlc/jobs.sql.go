@@ -15,9 +15,14 @@ const claimJob = `-- name: ClaimJob :one
 UPDATE jobs
 SET status = 'processing', attempts = attempts + 1
 WHERE id = (
-    SELECT id FROM jobs
-    WHERE status = 'pending' AND attempts < 3
-    ORDER BY id
+    SELECT candidate.id FROM jobs AS candidate
+    WHERE candidate.status = 'pending' AND candidate.attempts < 3
+      AND NOT EXISTS (
+          SELECT 1 FROM jobs AS earlier
+          WHERE earlier.reporter_id = candidate.reporter_id AND earlier.id < candidate.id
+            AND earlier.status = 'pending' AND earlier.attempts < 3
+      )
+    ORDER BY candidate.id
     LIMIT 1
     FOR UPDATE SKIP LOCKED
 )

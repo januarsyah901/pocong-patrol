@@ -1,13 +1,10 @@
 package pipeline
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -27,7 +24,7 @@ const throttleReply = "Maaf, batas pesan atau laporan sudah tercapai. Silakan co
 const unsupportedReply = "Maaf, kami hanya menerima teks, foto, dan pin lokasi."
 const longMessageReply = "Maaf, pesannya terlalu panjang. Tolong kirim ulang dengan maksimal 1.000 karakter."
 
-const pinReply = "Tolong kirim ulang laporan dengan pin lokasi di area layanan."
+const pinReply = "Tolong kirim pin lokasi WhatsApp di area layanan untuk melengkapi laporanmu."
 const privacyNotice = "Privasi aman: laporan tampil di peta tanpa nomor HP kamu."
 const invalidPhotoReply = "Tolong kirim foto JPEG, PNG, atau WebP dengan ukuran maksimal 5 MB."
 
@@ -88,63 +85,7 @@ func (p *Processor) HandleJob(ctx context.Context, queries *sqlc.Queries, job sq
 	if ratelimit.MessageTooLong(text) {
 		return reply(longMessageReply)
 	}
-	if strings.TrimSpace(text) == "" {
-		return reply("Tolong kirim deskripsi singkat masalahnya beserta pin lokasi.")
-	}
-
-	result, err := p.extractor.Extract(ctx, extractor.CitizenMessage{Text: text})
-	if err != nil {
-		return errors.New("extract WhatsApp report")
-	}
-	if result.NeedsReview {
-		p.logger.InfoContext(ctx, "WhatsApp keyword fallback", "job_id", job.ID,
-			"category", result.Category, "severity", result.Severity,
-			"confidence", result.Confidence, "needs_review", result.NeedsReview)
-	}
-	if !result.IsReport {
-		return reply("Kamu bisa melaporkan kerusakan lampu jalan, jalan, saluran air, atau fasilitas umum.")
-	}
-
-	point, source, ok := p.resolveLocation(ctx, result, payload.Location)
-	if !ok {
-		return reply(pinReply)
-	}
-	var photo string
-	saved := false
-	if payload.Type == "image" {
-		data, err := p.client.DownloadMedia(ctx, payload.MediaID)
-		if errors.Is(err, whatsapp.ErrMediaTooLarge) {
-			return reply(invalidPhotoReply)
-		}
-		if err != nil {
-			return errors.New("download WhatsApp photo")
-		}
-		photo, err = p.media.Store(bytes.NewReader(data))
-		if errors.Is(err, media.ErrInvalidImage) {
-			return reply(invalidPhotoReply)
-		}
-		if err != nil {
-			return errors.New("store WhatsApp photo")
-		}
-		defer func() {
-			if !saved {
-				if err := p.media.Remove(photo); err != nil {
-					p.logger.WarnContext(ctx, "could not remove uncommitted photo", "job_id", job.ID)
-				}
-			}
-		}()
-	}
-	code, err := persistReport(ctx, queries, job, result, text, point, source, photo)
-	if err != nil {
-		return err
-	}
-	category := strings.ReplaceAll(string(result.Category), "_", " ")
-	label := strings.Join(strings.Fields(point.Label), " ")
-	if err := reply(fmt.Sprintf("Laporan %s diterima.\n%s di %s (tingkat %s).", code, category, label, result.Severity)); err != nil {
-		return err
-	}
-	saved = true
-	return nil
+	return (ChatStateMachine{processor: p}).handle(ctx, queries, job, payload, text, reply)
 }
 
 func (p *Processor) resolveLocation(ctx context.Context, result extractor.Extraction, pin *whatsapp.Location) (geocoder.Point, domain.GeoSource, bool) {
@@ -152,7 +93,7 @@ func (p *Processor) resolveLocation(ctx context.Context, result extractor.Extrac
 		point := geocoder.Point{Lat: pin.Latitude, Lng: pin.Longitude, Label: "pin WhatsApp"}
 		return point, domain.GeoPin, point.Within(p.bbox)
 	}
-	if !result.HasEnoughLocation {
+	if !result.HasEnoughLocation || result.LocationText == "" {
 		return geocoder.Point{}, domain.GeoUnknown, false
 	}
 	point, found, err := p.geocoder.Geocode(ctx, result.LocationText)

@@ -77,6 +77,12 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		pipeline.RunWorkers(workersCtx, pool, processor, logger)
 	}()
 
+	sweeperDone := make(chan struct{})
+	go func() {
+		defer close(sweeperDone)
+		processor.RunExpirySweeper(workersCtx, pool)
+	}()
+
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.Serve(listener) }()
 	logger.Info("HTTP server listening", "address", listener.Addr().String())
@@ -93,6 +99,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		_ = server.Close()
 	}
 	<-workersDone
+	<-sweeperDone
 	if errors.Is(err, http.ErrServerClosed) {
 		err = nil
 	}

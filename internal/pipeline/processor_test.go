@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/januarsyah901/pocong-patrol/internal/config"
@@ -72,6 +73,10 @@ func TestProcessorGuardrails(t *testing.T) {
 type reportCountDB struct {
 	sqlc.DBTX
 	count int64
+}
+
+func (db reportCountDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, nil
 }
 
 func (db reportCountDB) QueryRow(context.Context, string, ...any) pgx.Row {
