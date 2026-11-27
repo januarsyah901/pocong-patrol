@@ -1,0 +1,38 @@
+You are building the Pocong Patrol MVP (Kiroween 2026, Frankenstein category) in this repo on popos.
+Work ONLY on Phase 1 (Day 1 Setup, tasks T001-T006) from .kiro/specs/001-pocong-patrol-mvp/tasks.md.
+Follow .kiro/specs/001-pocong-patrol-mvp/spec.md and plan.md exactly; do not invent features outside the spec.
+Do NOT start any other phase. Do NOT write application code yet (no cmd/, no internal/ packages) — Phase 1 is skeleton and tooling only.
+
+Environment notes:
+- Go is at $HOME/go-tool/go/bin/go (Go 1.27.4). Ensure it is on PATH for every command: export PATH=$HOME/go-tool/go/bin:$HOME/go/bin:$PATH
+- gh is logged in as januarsyah901. Docker is available but do NOT run docker build in this phase.
+- This shell is zsh. Do NOT use `echo ===...` banner lines (they break zsh). Use plain echo/printf.
+
+Do these tasks, in order:
+
+T001 — Repo skeleton:
+- Check whether GitHub repo januarsyah901/pocong-patrol already exists (`gh repo view januarsyah901/pocong-patrol`). If it does not exist, create it: `gh repo create pocong-patrol --public --description "Pocong Patrol — citizen infrastructure reporting via WhatsApp (Kiroween 2026 Frankenstein)"`. If it exists, do NOT recreate it.
+- `git init` here (if not already a git repo), set remote `origin` to the GitHub repo (https or ssh, whichever works).
+- Create go.mod with module `github.com/januarsyah901/pocong-patrol` and `go 1.23`. Run `go mod tidy` (empty module is fine).
+- Create .gitignore covering: .env, *.log, /bin/, /data/, coverage files, Go build artifacts, .DS_Store, IDE files.
+- Create MIT LICENSE (copyright 2026 Januarsyah Akbar).
+
+T002 — Governance artifacts:
+- spec.md, plan.md, tasks.md already exist under .kiro/specs/001-pocong-patrol-mvp/ — keep them as-is, do not rewrite.
+- Create .specify/memory/constitution.md (minimal, reconstructed from spec.md/plan.md and these principles): Kiroween 2026 rules (new public repo, built 30 Oct-4 Dec 2026 with Kiro CLI, LICENSE required); stack Go + PostgreSQL 16/PostGIS 3.4 + WhatsApp Cloud API; solo dev, 7-day scope discipline; demo-first reliability; phone-number privacy (HMAC-SHA256 + pepper, never store plaintext phone numbers, ephemeral AES-256-GCM for reply context, wiped after processing); WCAG AA for the frontend; MVP cutline = tasks.md Phases 1-8 (T001-T059), Phases 9-11 are stretch.
+
+T003 — Docker:
+- Multi-stage Dockerfile: build stage golang:1.23-alpine (or newer matching the installed toolchain), runtime stage minimal (alpine or distroless) with the compiled server binary; expose $PORT (default 8080).
+- docker-compose.yml: `api` service (build from Dockerfile, env from .env, ports ${PORT:-8080}:8080, depends on db healthy) + `db` service postgis/postgis:16-3.4-alpine with named volume `pgdata` and a named volume for `/data/uploads` (uploads), healthcheck pg_isready, env POSTGRES_USER/PASSWORD/DB from .env with sane dev defaults.
+
+T004 — .env.example documenting ALL variables with placeholder/example values only (never real secrets): DATABASE_URL, PORT, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_DRY_RUN, LLM_PROVIDER, LLM_API_KEY, LLM_MODEL, LLM_BASE_URL, LLM_DISABLED, PILOT_BBOX (Sleman / Jl. Kaliurang corridor per spec.md assumptions), NOMINATIM_USER_AGENT, PHONE_PEPPER, REPLY_ENC_KEY, ADMIN_JWT_SECRET, SEED_ADMIN_USER, SEED_ADMIN_PASS. Add a comment that real values are filled in by the user in a gitignored .env.
+
+T005 — Makefile with targets: up, down, migrate, sqlc, seed, test, eval, sim-demo. Each target may call `go run ./cmd/...` or docker compose as appropriate; targets for code that does not exist yet (migrate, seed, eval, sim-demo) should be defined but may print a clear "not implemented yet (Phase N)" message — do NOT create stub Go code for them in this phase.
+
+T006 — sqlc.yaml configured for pgx/v5, SQL in internal/db/queries/, generated Go into internal/db/sqlc/, package `sqlc`. (Do not generate code yet — no queries exist until Phase 2.)
+
+Finish with:
+- `git add -A`, `git status` to confirm no secrets and no .env are staged (there must be NO .env file; if one exists, delete it and make sure .gitignore covers it).
+- Commit as `chore: project skeleton (T001-T006)`.
+- Push to origin main (use `git branch -M main` if needed). If push fails for auth, report the exact error and do NOT retry with different credentials.
+- Print a final summary: files created, commit hash, push result, and anything you could not complete.
