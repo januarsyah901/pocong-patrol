@@ -10,12 +10,18 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
 
 const graphURL = "https://graph.facebook.com/v21.0/"
 const maxMediaBytes = 5 * 1024 * 1024
+
+var ErrMediaTooLarge = errors.New("WhatsApp media exceeds 5 MB")
+var fixtureID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,80}$`)
 
 type WhatsAppClient interface {
 	SendText(ctx context.Context, to, text string) error
@@ -95,7 +101,7 @@ func (c *GraphClient) DownloadMedia(ctx context.Context, mediaID string) ([]byte
 		return nil, errors.New("read WhatsApp media")
 	}
 	if len(data) > maxMediaBytes {
-		return nil, errors.New("WhatsApp media exceeds 5 MB")
+		return nil, ErrMediaTooLarge
 	}
 	return data, nil
 }
@@ -117,7 +123,8 @@ func (c *GraphClient) request(ctx context.Context, method, endpoint string, body
 }
 
 type DryRunClient struct {
-	Logger *slog.Logger
+	Logger           *slog.Logger
+	FixtureDirectory string
 }
 
 func (c DryRunClient) SendText(ctx context.Context, _ string, text string) error {
@@ -125,6 +132,19 @@ func (c DryRunClient) SendText(ctx context.Context, _ string, text string) error
 	return nil
 }
 
-func (DryRunClient) DownloadMedia(context.Context, string) ([]byte, error) {
-	return nil, errors.New("media download unavailable in WhatsApp dry-run mode")
+// DownloadMedia reads operator-supplied local fixtures by media ID in dry-run mode.
+func (c DryRunClient) DownloadMedia(_ context.Context, id string) ([]byte, error) {
+	if c.FixtureDirectory == "" || !fixtureID.MatchString(id) {
+		return nil, errors.New("invalid WhatsApp dry-run media ID")
+	}
+	file, err := os.Open(filepath.Join(c.FixtureDirectory, id))
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxMediaBytes+1))
+	if len(data) > maxMediaBytes {
+		return nil, ErrMediaTooLarge
+	}
+	return data, err
 }

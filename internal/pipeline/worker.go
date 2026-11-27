@@ -86,14 +86,25 @@ func processNext(ctx context.Context, pool *pgxpool.Pool, handler JobHandler) er
 	}
 
 	jobCtx, cancel := context.WithTimeout(drainCtx, jobTimeout)
-	jobErr := handler.HandleJob(jobCtx, queries, job)
+	work, err := tx.Begin(jobCtx)
+	if err != nil {
+		cancel()
+		return err
+	}
+	jobErr := handler.HandleJob(jobCtx, sqlc.New(work), job)
 	cancel()
 
 	updateCtx, cancelUpdate := context.WithTimeout(drainCtx, updateTimeout)
 	defer cancelUpdate()
 	if jobErr != nil {
+		if err := work.Rollback(updateCtx); err != nil {
+			return err
+		}
 		err = queries.FailJob(updateCtx, sqlc.FailJobParams{ID: job.ID, LastError: pgtype.Text{String: jobErr.Error(), Valid: true}})
 	} else {
+		if err := work.Commit(updateCtx); err != nil {
+			return err
+		}
 		err = queries.CompleteJob(updateCtx, job.ID)
 	}
 	if err != nil {

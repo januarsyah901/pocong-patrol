@@ -11,8 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/januarsyah901/pocong-patrol/internal/config"
 	"github.com/januarsyah901/pocong-patrol/internal/crypto"
 	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
+	"github.com/januarsyah901/pocong-patrol/internal/extractor"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
 
@@ -27,7 +29,7 @@ func TestProcessorGuardrails(t *testing.T) {
 		{"message limit", "text", "lampu mati", 0, 11, throttleReply, 10},
 		{"daily limit", "text", "lampu mati", 30, 1, throttleReply, 0},
 		{"long caption", "image", strings.Repeat("é", 1001), 0, 1, longMessageReply, 0},
-		{"text at limit", "text", "lampu " + strings.Repeat("é", 994), 29, 1, "Pesan sudah diterima. Terima kasih!", 1},
+		{"text at limit", "text", "lampu " + strings.Repeat("é", 994), 29, 1, pinReply, 1},
 		{"sticker", "sticker", "", 0, 1, unsupportedReply, 0},
 		{"audio", "audio", "", 0, 1, unsupportedReply, 0},
 		{"voice", "voice", "", 0, 1, unsupportedReply, 0},
@@ -46,7 +48,7 @@ func TestProcessorGuardrails(t *testing.T) {
 			}
 			var logs bytes.Buffer
 			logger := slog.New(slog.NewJSONHandler(&logs, nil))
-			processor := NewProcessor(whatsapp.DryRunClient{Logger: logger}, key, true, logger)
+			processor := NewProcessor(whatsapp.DryRunClient{Logger: logger}, key, extractor.NewHTTPJSONExtractor(true), nil, nil, config.BBox{}, logger)
 			job := sqlc.Job{ReporterID: pgtype.UUID{Valid: true}, Payload: payload, ReplyToEnc: reply}
 			for range tt.count {
 				if err := processor.HandleJob(context.Background(), sqlc.New(reportCountDB{count: tt.reportCount}), job); err != nil {
@@ -79,6 +81,11 @@ func (db reportCountDB) QueryRow(context.Context, string, ...any) pgx.Row {
 type reportCountRow int64
 
 func (r reportCountRow) Scan(dest ...any) error {
-	*dest[0].(*int64) = int64(r)
+	switch out := dest[0].(type) {
+	case *int64:
+		*out = int64(r)
+	case *pgtype.Bool:
+		*out = pgtype.Bool{Valid: true}
+	}
 	return nil
 }

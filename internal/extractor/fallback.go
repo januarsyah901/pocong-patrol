@@ -7,15 +7,6 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/domain"
 )
 
-type Extraction struct {
-	IsReport    bool
-	Category    domain.Category
-	Severity    domain.Severity
-	Summary     string
-	Confidence  float64
-	NeedsReview bool
-}
-
 type KeywordFallbackExtractor struct{}
 
 func (KeywordFallbackExtractor) Extract(text string) Extraction {
@@ -54,6 +45,8 @@ func (KeywordFallbackExtractor) Extract(text string) Extraction {
 	}
 	result.IsReport = result.Category != domain.CategoryBukanLaporan
 	if result.IsReport {
+		result.LocationText = streetLocation(text)
+		result.HasEnoughLocation = result.LocationText != ""
 		runes := []rune(strings.TrimSpace(text))
 		result.Summary = string(runes[:min(len(runes), 120)])
 	}

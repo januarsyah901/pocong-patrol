@@ -15,7 +15,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/januarsyah901/pocong-patrol/internal/config"
 	"github.com/januarsyah901/pocong-patrol/internal/db"
+	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
+	"github.com/januarsyah901/pocong-patrol/internal/extractor"
+	"github.com/januarsyah901/pocong-patrol/internal/geocoder"
 	"github.com/januarsyah901/pocong-patrol/internal/httpapi"
+	"github.com/januarsyah901/pocong-patrol/internal/media"
 	"github.com/januarsyah901/pocong-patrol/internal/pipeline"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
@@ -60,11 +64,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	workersCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
-	var client whatsapp.WhatsAppClient = whatsapp.DryRunClient{Logger: logger}
+	var client whatsapp.WhatsAppClient = whatsapp.DryRunClient{Logger: logger, FixtureDirectory: media.UploadDirectory + "/.dry-run"}
 	if !cfg.WhatsAppDryRun {
 		client = whatsapp.NewGraphClient(cfg.WhatsAppPhoneNumberID, cfg.WhatsAppAccessToken)
 	}
-	processor := pipeline.NewProcessor(client, cfg.ReplyEncKey, cfg.LLMDisabled, logger)
+	geo := geocoder.NewNominatim(sqlc.New(pool), cfg.PilotBBox, os.Getenv("NOMINATIM_USER_AGENT"))
+	processor := pipeline.NewProcessor(client, cfg.ReplyEncKey, extractor.NewHTTPJSONExtractor(cfg.LLMDisabled),
+		geo, media.LocalStore{Directory: media.UploadDirectory}, cfg.PilotBBox, logger)
 	workersDone := make(chan struct{})
 	go func() {
 		defer close(workersDone)
