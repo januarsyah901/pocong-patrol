@@ -42,6 +42,8 @@ func (KeywordFallbackExtractor) Extract(text string) Extraction {
 	}
 	if hazard {
 		result.Severity = domain.SeverityTinggi
+	} else if result.Category != domain.CategoryBukanLaporan && has("rusak ringan", "retak kecil", "lubang kecil") {
+		result.Severity = domain.SeverityRendah
 	}
 	result.IsReport = result.Category != domain.CategoryBukanLaporan
 	if result.IsReport {

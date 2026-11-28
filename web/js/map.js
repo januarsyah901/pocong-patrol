@@ -3,19 +3,12 @@
 
   const byId = (id) => document.getElementById(id);
   const message = byId("map-message");
-  if (!window.L || !window.PatrolAPI) {
+  if (!window.L || !window.PatrolAPI || !window.PatrolMarkers) {
     message.textContent = "Peta tidak dapat dimuat.";
     return;
   }
 
-  const statuses = {
-    baru: ["Baru", "#174e83", "●"],
-    terverifikasi: ["Terverifikasi", "#24623d", "✓"],
-    diproses: ["Diproses", "#734f00", "▲"],
-    selesai: ["Selesai", "#41454b", "■"],
-    ditolak: ["Ditolak", "#922b38", "×"],
-    dibuka_kembali: ["Dibuka kembali", "#5e4189", "↻"],
-  };
+  const { statuses, svg, size } = window.PatrolMarkers;
   const filterKeys = ["category", "status", "severity"];
   const heatToggle = byId("heatmap");
   const drawer = byId("issue-drawer");
@@ -23,14 +16,10 @@
   const detailContent = byId("issue-content");
   const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
-  function symbol([label, color, icon]) {
-    return `<span class="marker-symbol" aria-hidden="true" style="--marker-color:${color}">${icon}</span>`;
-  }
-
-  for (const status of Object.values(statuses)) {
+  for (const [key, { label }] of Object.entries(statuses)) {
     const item = document.createElement("li");
-    item.innerHTML = symbol(status);
-    item.append(` ${status[0]}`);
+    item.innerHTML = svg(key);
+    item.append(` ${label}`);
     byId("status-legend").append(item);
   }
 
@@ -124,10 +113,10 @@
 
   function addMarker(issue) {
     const status = statuses[issue.status];
-    const size = issue.report_count >= 5 ? 36 : issue.report_count >= 2 ? 30 : 24;
-    const label = `${issue.ticket_code}: ${status[0]}, ${issue.report_count} laporan`;
+    const width = size(issue.report_count);
+    const label = `${issue.ticket_code}: ${status.label}, ${issue.report_count} laporan`;
     const marker = L.marker([issue.lat, issue.lng], {
-      icon: L.divIcon({ className: "", html: symbol(status), iconSize: [size, size] }),
+      icon: L.divIcon({ className: "", html: svg(issue.status), iconSize: [width, width] }),
       title: label,
     }).addTo(markers);
     marker.getElement().setAttribute("aria-label", label);

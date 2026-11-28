@@ -11,9 +11,8 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/crypto"
 	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
 	"github.com/januarsyah901/pocong-patrol/internal/domain"
+	"github.com/januarsyah901/pocong-patrol/internal/persona"
 )
-
-const draftTimeoutReply = "Maaf, waktu untuk melengkapi lokasi sudah habis. Silakan kirim laporan baru beserta pin lokasi."
 
 // RunExpirySweeper checks the durable draft deadlines once a minute until shutdown.
 func (p *Processor) RunExpirySweeper(ctx context.Context, pool *pgxpool.Pool) {
@@ -73,7 +72,7 @@ func (p *Processor) expireDraft(ctx context.Context, q *sqlc.Queries, draft sqlc
 	to, err := crypto.DecryptReply(p.replyKey, draft.ReplyToEnc)
 	if err == nil {
 		sendCtx, cancel := context.WithTimeout(ctx, 18*time.Second)
-		err = p.client.SendText(sendCtx, to, draftTimeoutReply)
+		err = p.client.SendText(sendCtx, to, persona.Timeout)
 		cancel()
 	}
 	if err != nil {

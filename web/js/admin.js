@@ -25,6 +25,7 @@ let selectedId;
 let session = 0;
 let listRequest = 0;
 let detailRequest = 0;
+let statsRequest = 0;
 
 const errorMessage = (message = "") => { byId("error").textContent = message; };
 const date = (value) => new Date(value).toLocaleString("id-ID");
@@ -36,6 +37,7 @@ function showLogin() {
   login.reset();
   statusForm.reset();
   byId("issues").replaceChildren();
+  byId("stats-cards").replaceChildren();
   byId("reports").replaceChildren();
   byId("photos").replaceChildren();
   byId("events").replaceChildren();
@@ -80,6 +82,48 @@ for (const [name, values] of Object.entries({
   filters.elements[name].append(...values.map((value) => new Option(labels[value], value)));
 }
 
+function statsCard(title, contents) {
+  const card = document.createElement("div");
+  card.className = "stats-card";
+  card.append(element("h3", title), contents);
+  return card;
+}
+
+function countList(counts) {
+  const list = document.createElement("dl");
+  for (const [key, count] of Object.entries(counts)) {
+    const row = document.createElement("div");
+    row.append(element("dt", labels[key]), element("dd", count));
+    list.append(row);
+  }
+  return list;
+}
+
+async function loadStats() {
+  const currentSession = session;
+  const version = ++statsRequest;
+  const message = byId("stats-message");
+  const cards = byId("stats-cards");
+  message.hidden = false;
+  message.textContent = "Memuat ringkasan…";
+  try {
+    const stats = await PatrolAPI.stats();
+    if (currentSession !== session || version !== statsRequest) return;
+    const hours = stats.avg_resolution_hours.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    cards.replaceChildren(
+      statsCard("Total masalah", element("p", stats.total_issues)),
+      statsCard("Rata-rata waktu penyelesaian", element("p", `${hours} jam`)),
+      statsCard("Menurut status", countList(stats.by_status)),
+      statsCard("Menurut kategori", countList(stats.by_category)),
+    );
+    message.hidden = true;
+  } catch {
+    if (currentSession !== session || version !== statsRequest) return;
+    cards.replaceChildren();
+    message.textContent = "Ringkasan masalah tidak dapat dimuat.";
+  }
+}
+
 async function loadIssues() {
   const version = ++listRequest;
   const params = new URLSearchParams({ limit: pageSize, offset });
@@ -92,6 +136,7 @@ async function loadIssues() {
     offset = Math.max(0, Math.floor((result.total - 1) / pageSize) * pageSize);
     return loadIssues();
   }
+  const openingDashboard = byId("dashboard").hidden;
   byId("login").hidden = true;
   byId("dashboard").hidden = false;
   byId("logout").hidden = false;
@@ -118,6 +163,7 @@ async function loadIssues() {
     : "Tidak ada masalah.";
   byId("previous").disabled = offset === 0;
   byId("next").disabled = offset + pageSize >= result.total;
+  if (openingDashboard) await loadStats();
 }
 
 function renderDetail(issue) {
@@ -207,6 +253,7 @@ submit(statusForm, async () => {
   if (!issue) return;
   if (version === detailRequest && selectedId === id) renderDetail(issue);
   await loadIssues();
+  if (!byId("dashboard").hidden) await loadStats();
 });
 byId("previous").addEventListener("click", () => run(async () => {
   offset = Math.max(0, offset - pageSize);

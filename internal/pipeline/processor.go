@@ -4,9 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/januarsyah901/pocong-patrol/internal/config"
 	"github.com/januarsyah901/pocong-patrol/internal/crypto"
@@ -15,16 +13,14 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/extractor"
 	"github.com/januarsyah901/pocong-patrol/internal/geocoder"
 	"github.com/januarsyah901/pocong-patrol/internal/media"
+	"github.com/januarsyah901/pocong-patrol/internal/persona"
 	"github.com/januarsyah901/pocong-patrol/internal/ratelimit"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
 
 const throttleReply = "Maaf, batas pesan atau laporan sudah tercapai. Silakan coba lagi nanti."
-const unsupportedReply = "Maaf, kami hanya menerima teks, foto, dan pin lokasi."
 const longMessageReply = "Maaf, pesannya terlalu panjang. Tolong kirim ulang dengan maksimal 1.000 karakter."
 
-const pinReply = "Tolong kirim pin lokasi WhatsApp di area layanan untuk melengkapi laporanmu."
-const privacyNotice = "Privasi aman: laporan tampil di peta tanpa nomor HP kamu."
 const invalidPhotoReply = "Tolong kirim foto JPEG, PNG, atau WebP dengan ukuran maksimal 5 MB."
 
 type Processor struct {
@@ -66,10 +62,7 @@ func (p *Processor) HandleJob(ctx context.Context, queries *sqlc.Queries, job sq
 		return errors.New("check first WhatsApp interaction")
 	}
 	reply := func(text string) error {
-		if first.Bool {
-			text += "\n" + privacyNotice
-		}
-		return p.client.SendText(ctx, to, text)
+		return p.client.SendText(ctx, to, (persona.PersonaFormatter{}).WithPrivacy(text, first.Bool))
 	}
 
 	var text string
@@ -79,10 +72,15 @@ func (p *Processor) HandleJob(ctx context.Context, queries *sqlc.Queries, job sq
 	case "image":
 		text = payload.Caption
 	default:
-		return reply(unsupportedReply)
+		return reply(persona.UnsupportedMedia)
 	}
 	if ratelimit.MessageTooLong(text) {
 		return reply(longMessageReply)
+	}
+	if payload.Type == "text" {
+		if handled, err := handleCommand(ctx, queries, job, text, reply); handled {
+			return err
+		}
 	}
 	return (ChatStateMachine{processor: p}).handle(ctx, queries, job, payload, text, reply)
 }
@@ -113,10 +111,6 @@ func persistReport(ctx context.Context, queries *sqlc.Queries, job sqlc.Job, res
 	if err != nil {
 		return "", err
 	}
-	if receipt.Merged {
-		return fmt.Sprintf("Laporan %s diterima.\n%d warga sudah melaporkan lokasi ini.", receipt.TicketCode, receipt.ReportCount), nil
-	}
-	category := strings.ReplaceAll(string(result.Category), "_", " ")
-	label := strings.Join(strings.Fields(point.Label), " ")
-	return fmt.Sprintf("Laporan %s diterima.\n%s di %s (tingkat %s).", receipt.TicketCode, category, label, result.Severity), nil
+	return (persona.PersonaFormatter{}).Confirmation(receipt.TicketCode, result.Category, point.Label,
+		receipt.Severity, receipt.Merged, receipt.ReportCount), nil
 }

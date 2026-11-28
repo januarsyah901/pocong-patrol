@@ -14,11 +14,9 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/domain"
 	"github.com/januarsyah901/pocong-patrol/internal/extractor"
 	"github.com/januarsyah901/pocong-patrol/internal/media"
+	"github.com/januarsyah901/pocong-patrol/internal/persona"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
-
-const descriptionReply = "Tolong kirim deskripsi singkat masalahnya beserta pin lokasi."
-const scopeReply = "Kamu bisa melaporkan kerusakan lampu jalan, jalan, saluran air, atau fasilitas umum."
 
 // ChatStateMachine runs each conversation transition in the worker's job transaction.
 type ChatStateMachine struct {
@@ -67,7 +65,7 @@ func (m ChatStateMachine) handle(ctx context.Context, q *sqlc.Queries, job sqlc.
 	default:
 		if strings.TrimSpace(text) == "" {
 			if photo == "" && payload.Type != "image" {
-				return reply(descriptionReply)
+				return reply(persona.DescriptionPrompt)
 			}
 			text = ""
 		} else {
@@ -86,13 +84,12 @@ func (m ChatStateMachine) handle(ctx context.Context, q *sqlc.Queries, job sqlc.
 					"confidence", result.Confidence, "needs_review", result.NeedsReview)
 			}
 			if !result.IsReport {
-				if pending {
-					return reply(descriptionReply)
+				if !pending {
+					if err := reset(domain.StateIdle); err != nil {
+						return err
+					}
 				}
-				if err := reset(domain.StateIdle); err != nil {
-					return err
-				}
-				return reply(scopeReply)
+				return reply(persona.NotAReport)
 			}
 			location = result
 		}
@@ -140,9 +137,9 @@ func (m ChatStateMachine) handle(ctx context.Context, q *sqlc.Queries, job sqlc.
 		}); err != nil {
 			return errors.New("save conversation draft")
 		}
-		prompt := pinReply
+		prompt := persona.PinPrompt
 		if text == "" {
-			prompt = descriptionReply
+			prompt = persona.DescriptionPrompt
 		}
 		if err := reply(prompt); err != nil {
 			return err

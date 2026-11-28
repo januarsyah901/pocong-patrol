@@ -23,6 +23,7 @@ type ReportReceipt struct {
 	TicketCode  string
 	ReportCount int32
 	Merged      bool
+	Severity    domain.Severity
 }
 
 // Record persists the report and its issue and audit changes. The caller must
@@ -43,6 +44,7 @@ func (DedupEngine) Record(ctx context.Context, q *sqlc.Queries, job sqlc.Job, re
 	case errors.Is(err, pgx.ErrNoRows):
 		id, receipt.TicketCode, err = createIntakeIssue(ctx, q, result, point, source)
 		receipt.ReportCount = 1
+		receipt.Severity = result.Severity
 	case err == nil:
 		id = candidate.ID
 		receipt, err = mergeIntakeIssue(ctx, q, candidate, job.ReporterID, result, point, source)
@@ -128,7 +130,7 @@ func mergeIntakeIssue(ctx context.Context, q *sqlc.Queries, issue sqlc.FindDedup
 			return ReportReceipt{}, errors.New("insert dedup status event")
 		}
 	}
-	return ReportReceipt{TicketCode: issue.TicketCode, ReportCount: count, Merged: true}, nil
+	return ReportReceipt{TicketCode: issue.TicketCode, ReportCount: count, Merged: true, Severity: severity}, nil
 }
 
 func dedupLockKeys(category domain.Category, point geocoder.Point) []int64 {

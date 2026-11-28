@@ -20,6 +20,7 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/extractor"
 	"github.com/januarsyah901/pocong-patrol/internal/geocoder"
 	"github.com/januarsyah901/pocong-patrol/internal/media"
+	"github.com/januarsyah901/pocong-patrol/internal/persona"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
 
@@ -49,7 +50,7 @@ func TestGuidedLocationFollowUp(t *testing.T) {
 			send(whatsapp.Payload{Type: "text", Text: vagueReport})
 			if db.draft.State != "AWAITING_LOCATION" || db.draft.DraftText.String != vagueReport ||
 				!db.draft.DraftNeedsReview || len(db.draft.DraftExtraction) == 0 ||
-				string(db.draft.ReplyToEnc) != string(job.ReplyToEnc) || db.issues != 0 || client.text != pinReply {
+				string(db.draft.ReplyToEnc) != string(job.ReplyToEnc) || db.issues != 0 || client.text != persona.PinPrompt {
 				t.Fatalf("first turn failed: state=%s issues=%d reply=%q", db.draft.State, db.issues, client.text)
 			}
 			if scenario.second.Type == "" {
@@ -59,7 +60,7 @@ func TestGuidedLocationFollowUp(t *testing.T) {
 			send(scenario.second)
 			if scenario.source == "" {
 				if db.draft.State != "AWAITING_LOCATION" || db.draft.DraftText.String != vagueReport ||
-					!db.draft.ExpiresAt.Time.Equal(db.now.Add(15*time.Minute)) || db.issues != 0 || client.text != pinReply {
+					!db.draft.ExpiresAt.Time.Equal(db.now.Add(15*time.Minute)) || db.issues != 0 || client.text != persona.PinPrompt {
 					t.Fatalf("reprompt failed: state=%s issues=%d reply=%q", db.draft.State, db.issues, client.text)
 				}
 				return
@@ -84,7 +85,7 @@ func TestPhotoWithoutCaption(t *testing.T) {
 	}
 	send(whatsapp.Payload{Type: "image", MediaID: "fixture"})
 	photo := db.draft.DraftMedia.String
-	if client.text != descriptionReply || db.draft.State != "AWAITING_LOCATION" || db.draft.DraftText.Valid || photo == "" || db.issues != 0 {
+	if client.text != persona.DescriptionPrompt || db.draft.State != "AWAITING_LOCATION" || db.draft.DraftText.Valid || photo == "" || db.issues != 0 {
 		t.Fatalf("photo draft failed: state=%s photo=%q reply=%q", db.draft.State, photo, client.text)
 	}
 	if _, err := os.Stat(filepath.Join(p.media.(media.LocalStore).Directory, filepath.Base(photo))); err != nil {
@@ -110,14 +111,14 @@ func TestExpirySweeperClearsFifteenMinuteDraft(t *testing.T) {
 		t.Fatalf("draft lifetime = %s", got)
 	}
 	db.now = db.now.Add(15*time.Minute - time.Nanosecond)
-	if err := p.sweepDraft(ctx, q, job.ReporterID); err != nil || client.text != pinReply {
+	if err := p.sweepDraft(ctx, q, job.ReporterID); err != nil || client.text != persona.PinPrompt {
 		t.Fatalf("early sweep: reply=%q error=%v", client.text, err)
 	}
 	db.now = db.now.Add(time.Nanosecond)
 	if err := p.sweepDraft(ctx, q, job.ReporterID); err != nil {
 		t.Fatal(err)
 	}
-	if client.text != draftTimeoutReply || client.to != "62000000000" {
+	if client.text != persona.Timeout || client.to != "62000000000" {
 		t.Fatalf("unexpected expiry reply %q", client.text)
 	}
 	assertCleared(t, db.draft, "IDLE")

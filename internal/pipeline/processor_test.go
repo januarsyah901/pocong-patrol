@@ -16,6 +16,7 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/crypto"
 	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
 	"github.com/januarsyah901/pocong-patrol/internal/extractor"
+	"github.com/januarsyah901/pocong-patrol/internal/persona"
 	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 )
 
@@ -30,12 +31,12 @@ func TestProcessorGuardrails(t *testing.T) {
 		{"message limit", "text", "lampu mati", 0, 11, throttleReply, 10},
 		{"daily limit", "text", "lampu mati", 30, 1, throttleReply, 0},
 		{"long caption", "image", strings.Repeat("é", 1001), 0, 1, longMessageReply, 0},
-		{"text at limit", "text", "lampu " + strings.Repeat("é", 994), 29, 1, pinReply, 1},
-		{"sticker", "sticker", "", 0, 1, unsupportedReply, 0},
-		{"audio", "audio", "", 0, 1, unsupportedReply, 0},
-		{"voice", "voice", "", 0, 1, unsupportedReply, 0},
-		{"document", "document", "", 0, 1, unsupportedReply, 0},
-		{"video", "video", "", 0, 1, unsupportedReply, 0},
+		{"text at limit", "text", "lampu " + strings.Repeat("é", 994), 29, 1, persona.PinPrompt, 1},
+		{"sticker", "sticker", "", 0, 1, persona.UnsupportedMedia, 0},
+		{"audio", "audio", "", 0, 1, persona.UnsupportedMedia, 0},
+		{"voice", "voice", "", 0, 1, persona.UnsupportedMedia, 0},
+		{"document", "document", "", 0, 1, persona.UnsupportedMedia, 0},
+		{"video", "video", "", 0, 1, persona.UnsupportedMedia, 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var key [32]byte
