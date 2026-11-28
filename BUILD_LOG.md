@@ -71,3 +71,75 @@
 - Live CSV — Seed admin login returned 200. JWT export returned 200 with the exact 12-column header and CRLF line endings. Row counts and order matched the admin list for all three requests (502 unfiltered, 2 with the combined lampu_jalan filter, 0 with the combined drainase filter). All three exports had zero matches for phone, phone_hash, reporter_id, wamid or raw_text. Export without JWT returned 401.
 - Live WhatsApp — Two signed webhook fixtures produced fresh reports with AES-GCM reply addresses. The job ciphertext was cleared after processing. PATCH to terverifikasi returned 200 for PP-2WYG at 0 seconds and PP-AYRV after backdating to 90,000 seconds. The fresh ticket logged one dry-run status reply. The 25-hour ticket logged one window skip and zero sends. Neither ticket logged a notification warning or error. Fixture issues, reports and jobs were removed. Expired report ciphertext is cleared by the sweeper. Reports created before the migration have no retained reply address.
 - Eval — `cmd/eval` exited 0 in keyword-only mode. Category 23/30 (76.7%), bukan_laporan 4/5 (80%), location within 500 m 7/25 (28%), spatial fixture precision 3/3 (100%) and extracted positive pairs merged 0/3. Category and location remain below target. Real LLM accuracy and Meta WhatsApp delivery remain unverified.
+
+## Phase 11 — Polish, demo, dan persiapan submission (T071–T079)
+
+- **T071** — Reset 502 issue uji dari DB Compose `pocong_patrol` beserta laporan, audit status, percakapan, dan job. Schema, migrasi, admin, dan DB lain dipertahankan. Dua eksekusi `cmd/seed` menghasilkan 24 issue, 52 laporan, 4 kategori, 6 status, 3 tingkat severity, dan 1 akun admin demo yang sama.
+- **T072** — `cmd/sim` mengirim event HMAC-SHA256 untuk teks, foto dengan caption, dan pin. Challenge GET memakai verify token. Mode `dedup` menguji dua warga dan mode `demo -paced` menjalankan tujuh adegan dengan tiket, status, triase, fallback, dan heatmap yang diperiksa lewat API.
+- **T073** — README mencakup arsitektur Frankenstein, konfigurasi Compose, variabel lingkungan, tunnel, seeder, simulator, verifikasi, dan panduan demo. PRD tidak ditemukan di repo, sehingga latihan memakai skenario Appendix D dari brief.
+- **T074** — Go 1.23 dalam Docker: `go test -race -count=1 ./...` exit 0, 8 paket berisi tes, 28 tes utama, 49 subtes, tanpa tes gagal atau terlewati. Empat subtes PostGIS lulus. Query GiST atas 10.001 issue memerlukan 0,209 ms pada pengujian terakhir. `/healthz` dan `/readyz` HTTP 200, PostGIS 3.4.
+- **T075** — Verifikasi Compose lokal mengikuti langkah 1–12 di plan. Round-trip Meta sandbox belum terverifikasi — butuh kredensial user. Chrome menampilkan tile CARTO “API KEY REQUIRED” dengan HTTP 200. Peta dasar dipindahkan ke OpenStreetMap dengan filter gelap untuk mempertahankan tema. Tile awal dan marker tampil dalam 483 ms di 360 px dan 502 ms di desktop. Heatmap tampil dalam 140 ms dan 99 ms.
+- **T076** — Credit Kiro sudah diajukan 22 November dan disetujui 24 November berdasarkan konfirmasi pemilik. Repo GitHub berstatus publik, dengan LICENSE MIT, README, `.env.example`, serta spec, plan, dan tasks yang terlacak. Audit diff staged, riwayat seluruh ref, pola kredensial, nilai secret dev, dan aturan ignore bersih. Hanya `.env.example` yang terlacak untuk konfigurasi env.
+
+### Eval `testdata/eval_30.json` dengan `LLM_DISABLED=true`
+
+| Metrik | Hasil | Target | Status |
+| --- | --- | --- | --- |
+| Kategori (SC-004) | 23/30 · 76,7% | ≥ 85% | Di bawah target |
+| Deteksi `bukan_laporan` (SC-004) | 4/5 · 80,0% | ≥ 80% | Lulus |
+| Lokasi dalam 500 m (SC-004) | 7/25 · 28,0% | ≥ 70% | Di bawah target |
+| Presisi dedup spasial (SC-005) | 3/3 · 100% | ≥ 90% | Lulus pada fixture berlabel |
+| Tambahan konfirmasi palsu dari pelapor sama (SC-005) | 0/3 · 0% | 0% | Lulus |
+| Merge kategori berbeda (SC-005) | 0/3 · 0% | 0% | Lulus |
+| Merge pasangan positif lewat ekstraksi fallback | 0/3 · 0% | — | Kedua lokasi tersedia untuk 2/3 pasangan |
+
+Gap kategori, lokasi, dan merge ujung-ke-ujung tercatat pada mode tanpa kunci LLM. Eval dengan LLM aktif masih menunggu kunci user. Dedup berpanduan pin lulus dalam pengujian Compose.
+
+### Acceptance criteria
+
+| AC | Hasil | Bukti |
+| --- | --- | --- |
+| AC-1 | Lulus lokal | Tiket PP-S9VU terbit 0,19 detik setelah pin. |
+| AC-2 | Lulus lokal | Draft bertahan dalam AWAITING_LOCATION dan pin persis menyelesaikan laporan. |
+| AC-3 | Lulus lokal | JPEG PP-B3N8 identik dengan fixture dan tampil di detail publik dan admin. |
+| AC-4 | Lulus lokal | Dua warga menghasilkan satu issue `terverifikasi`, hitungan 2 dan audit `system:auto_verify`. |
+| AC-5 | Lulus lokal | POST tanpa HMAC dan HMAC salah ditolak 401, tanpa perubahan tabel terkait. |
+| AC-6 | Lulus lokal | Replay wamid menghasilkan satu laporan dan satu balasan dry-run. |
+| AC-7 | Lulus lokal | PP-3TSP terbit 0,17 detik setelah pin dengan `needs_review` dan badge admin. |
+| AC-8 | Lulus lokal | Seed, tile, marker, filter, heatmap, dan detail publik berfungsi. Respons yang diperiksa bebas field identitas pelapor. |
+| AC-9 | Lulus lokal | Admin tanpa sesi 401. Status `diproses` terlihat di peta dan audit menyimpan aktor, catatan, serta status sebelumnya. |
+| AC-10 | Lulus lokal | Ulang dari warga yang sama tetap dua konfirmasi. Kategori berbeda di titik yang sama terpisah. Uji regresi tujuh hari lulus. |
+| AC-11 | Lulus lokal | `status`, `bantuan`, `batal`, chat nonlaporan, dan jawaban serius untuk hazard tinggi teruji. |
+| AC-12 | Target belum tercapai | Kategori dan lokasi di bawah ambang dalam keyword fallback. |
+| AC-13 | Lulus lokal | Peta dan admin pada 360 px tanpa overflow horizontal halaman, enam glif tetap berbeda dalam grayscale, kontras teks minimum 7,74:1. |
+| AC-14 | Lulus offline, live tertunda | Tiga run berturut-turut selesai dengan simulator. Round-trip Meta sandbox butuh kredensial user. |
+
+### T077 — Tiga latihan demo dari data seed
+
+| Putaran | Mulai (WIB) | Tiket pertama | Tiket fallback | Durasi | Error |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 02:07:41 | PP-YCV3 (+31,3 dtk) | PP-WB3A (+151,3 dtk) | 180,0 dtk | 0 |
+| 2 | 02:10:42 | PP-QEFU (+31,4 dtk) | PP-ATDA (+151,4 dtk) | 180,0 dtk | 0 |
+| 3 | 02:13:42 | PP-V349 (+31,3 dtk) | PP-QS8U (+151,3 dtk) | 180,0 dtk | 0 |
+
+Semua tiket pertama auto-terverifikasi dengan dua konfirmasi sebelum admin memindahkannya ke diproses. Semua tiket fallback tercatat dengan `needs_review`. Wrapper terminal berakhir dengan SIGTERM setelah putaran ketiga mencetak selesai. Enam tiket dan statusnya diverifikasi langsung, dan semua job simulator pada interval latihan berstatus `done`.
+
+### T078 — Video cadangan
+
+- Rekaman lokal `data/pocong-patrol-demo-offline.mp4`, H.264 1366×768, 3:00, dengan teks di layar. Direkam dari Chrome via Xvfb dan FFmpeg, lalu didekode ulang untuk memeriksa integritas. Adegan menggunakan tiket PP-5KB4 dan PP-5S5B, balasan dry-run, peta dan detail, dedup, triase admin, fallback, dan heatmap.
+- WhatsApp live belum direkam karena kredensial Meta sandbox tidak tersedia. Tautan publik masih berupa placeholder di README. Pemilik dapat mengunggah MP4 cadangan atau merekam ulang chat live dari Mac dengan sandbox yang sudah dikonfigurasi.
+
+### Rotasi secret dev
+
+- Sudah diganti.
+
+### T079 — Rilis dan checklist Devpost
+
+- Tag rilis `v1.0.0-kiroween`. Audit ulang atas staged diff, tracked files, dan riwayat Git dilakukan setelah rotasi.
+- [x] Judul **Pocong Patrol**. Kategori **Frankenstein**, solo.
+- [x] Deskripsi — Bot ronda warga yang mengubah laporan WhatsApp menjadi tiket, menggabungkan laporan berdekatan, dan menampilkan progres penanganan di peta publik.
+- [x] Repo publik — [Pocong Patrol di GitHub](https://github.com/januarsyah901/pocong-patrol).
+- [x] Video fallback lokal 3:00 tersedia.
+- [ ] Tautan video publik. Unggah MP4 cadangan atau rekam versi live dengan Meta sandbox.
+- [ ] Bukti penggunaan Kiro CLI sesuai konstitusi proyek. Riwayat repo mencatat spesifikasi Kiro dan pengerjaan dengan Codex. Penggunaan Kiro CLI belum terverifikasi dari repo.
+- [ ] Pemilik mengisi dan mengirim form Devpost.

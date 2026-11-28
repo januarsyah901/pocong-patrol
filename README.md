@@ -80,7 +80,7 @@ sim -mode pin -from warga-demo -lat -7.745 -lng 110.407
 
 Untuk foto, salin JPEG uji ke `/data/uploads/.dry-run/demo-photo` di kontainer API dengan `docker compose cp` setelah membuat direktorinya melalui `docker compose exec api mkdir -p /data/uploads/.dry-run`. Kirim `sim -mode image -from warga-foto -media demo-photo -text 'lubang gede dekat gang'` lalu kirim pin dari `warga-foto`.
 
-## Meta SaaS sandbox melalui HTTPS
+## Meta WhatsApp sandbox melalui HTTPS
 
 1. Jalankan salah satu tunnel di mesin yang menjalankan Compose.
    - Cloudflare Quick Tunnel — `cloudflared tunnel --url http://localhost:18088`. [Panduan Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
@@ -121,7 +121,10 @@ Spesifikasi, rencana, dan tugas ada di [.kiro/specs](.kiro/specs/001-pocong-patr
 - [x] Kategori — **Frankenstein** (solo)
 - [x] Deskripsi — Bot ronda warga yang mengubah laporan WhatsApp menjadi tiket, menggabungkan laporan berdekatan, dan menampilkan progres penanganan di peta publik.
 - [x] Repo publik — [januarsyah901/pocong-patrol](https://github.com/januarsyah901/pocong-patrol)
-- [ ] Video tiga menit — tautan menyusul. Chat Meta live perlu akun sandbox dengan kredensial user.
+- [x] Rilis — [v1.0.0-kiroween](https://github.com/januarsyah901/pocong-patrol/tree/v1.0.0-kiroween).
+- [x] Rekaman lokal 3:00 — `data/pocong-patrol-demo-offline.mp4` di mesin dev. Rekaman memakai browser dan balasan webhook dry-run dengan teks di layar.
+- [ ] Tautan video publik — menyusul. Unggah MP4 fallback atau rekam chat WhatsApp live dari Mac setelah kredensial Meta sandbox tersedia.
+- [ ] Bukti penggunaan Kiro CLI sesuai konstitusi proyek — belum terverifikasi dari repo.
 - [ ] Submit Devpost oleh pemilik proyek.
 
 Lisensi [MIT](LICENSE).
