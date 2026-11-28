@@ -51,10 +51,10 @@ func (q *Queries) CreateIntakeIssue(ctx context.Context, arg CreateIntakeIssuePa
 }
 
 const insertIntakeReport = `-- name: InsertIntakeReport :exec
-INSERT INTO reports (issue_id, reporter_id, wamid, raw_text, geom, geo_source, photo_url, confidence, needs_review)
+INSERT INTO reports (issue_id, reporter_id, wamid, raw_text, geom, geo_source, photo_url, confidence, needs_review, reply_to_enc)
 VALUES ($1, $2, $3, $4,
     ST_SetSRID(ST_MakePoint($5::double precision, $6::double precision), 4326)::geography,
-    $7, $8, $9, $10)
+    $7, $8, $9, $10, $11)
 `
 
 type InsertIntakeReportParams struct {
@@ -68,6 +68,7 @@ type InsertIntakeReportParams struct {
 	PhotoUrl    pgtype.Text
 	Confidence  float64
 	NeedsReview bool
+	ReplyToEnc  []byte
 }
 
 func (q *Queries) InsertIntakeReport(ctx context.Context, arg InsertIntakeReportParams) error {
@@ -82,6 +83,7 @@ func (q *Queries) InsertIntakeReport(ctx context.Context, arg InsertIntakeReport
 		arg.PhotoUrl,
 		arg.Confidence,
 		arg.NeedsReview,
+		arg.ReplyToEnc,
 	)
 	return err
 }

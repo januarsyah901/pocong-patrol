@@ -50,7 +50,10 @@ func (PersonaFormatter) Confirmation(ticket string, category domain.Category, lo
 	return reply + fmt.Sprintf("\n%s di %s (tingkat %s).", name, strings.Join(strings.Fields(location), " "), severity)
 }
 
-func (PersonaFormatter) Status(ticket, status string, count int32) string {
-	return fmt.Sprintf("Tiket %s sekarang %s.\n%d warga sudah melaporkan lokasi ini.", ticket,
-		strings.ReplaceAll(status, "_", " "), count)
+func (PersonaFormatter) StatusUpdate(ticket, status string) string {
+	return fmt.Sprintf("Tiket %s sekarang %s.", ticket, strings.ReplaceAll(status, "_", " "))
+}
+
+func (p PersonaFormatter) Status(ticket, status string, count int32) string {
+	return p.StatusUpdate(ticket, status) + fmt.Sprintf("\n%d warga sudah melaporkan lokasi ini.", count)
 }

@@ -78,6 +78,7 @@ type Report struct {
 	Confidence  float64
 	NeedsReview bool
 	CreatedAt   pgtype.Timestamptz
+	ReplyToEnc  []byte
 }
 
 type Reporter struct {

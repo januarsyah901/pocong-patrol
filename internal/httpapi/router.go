@@ -13,10 +13,12 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/db"
 	"github.com/januarsyah901/pocong-patrol/internal/db/sqlc"
 	"github.com/januarsyah901/pocong-patrol/internal/media"
+	"github.com/januarsyah901/pocong-patrol/internal/pipeline"
+	"github.com/januarsyah901/pocong-patrol/internal/whatsapp"
 	"github.com/januarsyah901/pocong-patrol/web"
 )
 
-func NewRouter(pool *pgxpool.Pool, logger *slog.Logger, cfg config.Config) http.Handler {
+func NewRouter(pool *pgxpool.Pool, logger *slog.Logger, cfg config.Config, client whatsapp.WhatsAppClient) http.Handler {
 	router := chi.NewRouter()
 	router.Use(withRequestID, logRequests(logger), recoverPanics(logger))
 	webhook := webhookHandler{db: pool, cfg: cfg, logger: logger}
@@ -41,7 +43,8 @@ func NewRouter(pool *pgxpool.Pool, logger *slog.Logger, cfg config.Config) http.
 	})
 	queries := sqlc.New(pool)
 	mountPublicRoutes(router, queries, media.UploadDirectory)
-	mountAdminRoutes(router, &adminAuth{queries: queries, secret: cfg.AdminJWTSecret}, adminHandler{queries: queries, db: pool})
+	notify := pipeline.StatusNotifier{Queries: queries, Client: client, ReplyKey: cfg.ReplyEncKey, Logger: logger}
+	mountAdminRoutes(router, &adminAuth{queries: queries, secret: cfg.AdminJWTSecret}, adminHandler{queries: queries, db: pool, exportDB: pool, notify: notify.Send})
 	router.Get("/admin", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, web.Files, "admin.html")
 	})
@@ -66,6 +69,7 @@ func mountAdminRoutes(router chi.Router, auth *adminAuth, admin adminHandler) {
 			r.Use(auth.require)
 			r.Post("/logout", auth.logout)
 			r.Get("/issues", admin.issues)
+			r.Get("/export.csv", admin.exportCSV)
 			r.Get("/issues/{id}", admin.issue)
 			r.Patch("/issues/{id}/status", admin.updateStatus)
 		})

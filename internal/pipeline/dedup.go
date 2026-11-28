@@ -58,7 +58,7 @@ func (DedupEngine) Record(ctx context.Context, q *sqlc.Queries, job sqlc.Job, re
 		IssueID: id, ReporterID: job.ReporterID, Wamid: job.Wamid,
 		RawText: pgtype.Text{String: text, Valid: true}, Lat: point.Lat, Lng: point.Lng,
 		GeoSource: string(source), PhotoUrl: pgtype.Text{String: photo, Valid: photo != ""},
-		Confidence: result.Confidence, NeedsReview: result.NeedsReview,
+		Confidence: result.Confidence, NeedsReview: result.NeedsReview, ReplyToEnc: job.ReplyToEnc,
 	}); err != nil {
 		return ReportReceipt{}, errors.New("insert intake report")
 	}

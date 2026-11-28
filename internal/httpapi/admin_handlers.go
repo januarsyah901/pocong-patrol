@@ -17,8 +17,10 @@ import (
 )
 
 type adminHandler struct {
-	queries *sqlc.Queries
-	db      interface {
+	queries  *sqlc.Queries
+	exportDB sqlc.DBTX
+	notify   func(context.Context, pgtype.UUID, string, string)
+	db       interface {
 		Begin(context.Context) (pgx.Tx, error)
 	}
 }
@@ -30,12 +32,12 @@ type adminListItem struct {
 	LatestPhotoURL *string `json:"latest_photo_url"`
 }
 
-func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
+func adminIssueFilters(w http.ResponseWriter, r *http.Request) (sqlc.ListAdminIssuesParams, bool) {
+	var params sqlc.ListAdminIssuesParams
 	query, ok := publicQuery(w, r)
 	if !ok {
-		return
+		return params, false
 	}
-	var params sqlc.ListAdminIssuesParams
 	for _, filter := range []struct {
 		key     string
 		allowed []string
@@ -48,7 +50,7 @@ func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
 		values, err := publicFilter(query, filter.key, filter.allowed)
 		if err != nil {
 			WriteError(w, http.StatusBadRequest, "INVALID_PARAMETER", err.Error())
-			return
+			return params, false
 		}
 		*filter.values = values
 	}
@@ -56,7 +58,7 @@ func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
 		value := query.Get("needs_review")
 		if value != "true" && value != "false" {
 			WriteError(w, http.StatusBadRequest, "INVALID_PARAMETER", "needs_review must be true or false")
-			return
+			return params, false
 		}
 		params.NeedsReview = pgtype.Bool{Bool: value == "true", Valid: true}
 	}
@@ -65,7 +67,7 @@ func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
 		params.SortKey = query.Get("sort")
 		if !slices.Contains([]string{"severity_desc", "reports_desc", "oldest", "newest", "needs_review"}, params.SortKey) {
 			WriteError(w, http.StatusBadRequest, "INVALID_PARAMETER", "Invalid sort")
-			return
+			return params, false
 		}
 	}
 	params.PageLimit = 200
@@ -73,7 +75,7 @@ func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
 		limit, err := strconv.ParseInt(query.Get("limit"), 10, 32)
 		if err != nil || limit < 1 || limit > 500 {
 			WriteError(w, http.StatusBadRequest, "INVALID_PARAMETER", "limit must be an integer from 1 to 500")
-			return
+			return params, false
 		}
 		params.PageLimit = int32(limit)
 	}
@@ -81,9 +83,18 @@ func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
 		offset, err := strconv.ParseInt(query.Get("offset"), 10, 64)
 		if err != nil || offset < 0 {
 			WriteError(w, http.StatusBadRequest, "INVALID_PARAMETER", "offset must be a nonnegative integer")
-			return
+			return params, false
 		}
 		params.PageOffset = offset
+	}
+
+	return params, true
+}
+
+func (h adminHandler) issues(w http.ResponseWriter, r *http.Request) {
+	params, ok := adminIssueFilters(w, r)
+	if !ok {
+		return
 	}
 
 	ctx := r.Context()
@@ -281,6 +292,11 @@ func (h adminHandler) updateStatus(w http.ResponseWriter, r *http.Request) {
 	if err := tx.Commit(ctx); err != nil {
 		publicInternalError(w)
 		return
+	}
+	if h.notify != nil {
+		notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		h.notify(notifyCtx, issue.ID, detail.TicketCode, input.Status)
 	}
 	writeJSON(w, http.StatusOK, detail)
 }

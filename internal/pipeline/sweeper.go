@@ -14,11 +14,17 @@ import (
 	"github.com/januarsyah901/pocong-patrol/internal/persona"
 )
 
-// RunExpirySweeper checks the durable draft deadlines once a minute until shutdown.
+// RunExpirySweeper clears expired reply addresses and handles draft deadlines.
 func (p *Processor) RunExpirySweeper(ctx context.Context, pool *pgxpool.Pool) {
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
+		cleanupCtx, cancel := context.WithTimeout(ctx, updateTimeout)
+		err := sqlc.New(pool).ClearExpiredReportReplies(cleanupCtx)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			p.logger.WarnContext(ctx, "could not clear expired report reply addresses")
+		}
 		select {
 		case <-ctx.Done():
 			return

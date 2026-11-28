@@ -21,6 +21,7 @@ const labels = {
 };
 const pageSize = 25;
 let offset = 0;
+let appliedFilters = "";
 let selectedId;
 let session = 0;
 let listRequest = 0;
@@ -36,6 +37,7 @@ function showLogin() {
   selectedId = undefined;
   login.reset();
   statusForm.reset();
+  appliedFilters = "";
   byId("issues").replaceChildren();
   byId("stats-cards").replaceChildren();
   byId("reports").replaceChildren();
@@ -126,16 +128,20 @@ async function loadStats() {
 
 async function loadIssues() {
   const version = ++listRequest;
-  const params = new URLSearchParams({ limit: pageSize, offset });
+  const activeFilters = new URLSearchParams();
   for (const [key, value] of new FormData(filters)) {
-    if (value) params.set(key, value);
+    if (value) activeFilters.set(key, value);
   }
+  const params = new URLSearchParams(activeFilters);
+  params.set("limit", pageSize);
+  params.set("offset", offset);
   const result = await request("/issues?" + params);
   if (!result || version !== listRequest) return;
   if (!result.items.length && offset && offset >= result.total) {
     offset = Math.max(0, Math.floor((result.total - 1) / pageSize) * pageSize);
     return loadIssues();
   }
+  appliedFilters = activeFilters.toString();
   const openingDashboard = byId("dashboard").hidden;
   byId("login").hidden = true;
   byId("dashboard").hidden = false;
@@ -254,6 +260,12 @@ submit(statusForm, async () => {
   if (version === detailRequest && selectedId === id) renderDetail(issue);
   await loadIssues();
   if (!byId("dashboard").hidden) await loadStats();
+});
+byId("export").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = "/api/admin/export.csv?" + appliedFilters;
+  link.download = "pocong-patrol-issues.csv";
+  link.click();
 });
 byId("previous").addEventListener("click", () => run(async () => {
   offset = Math.max(0, offset - pageSize);

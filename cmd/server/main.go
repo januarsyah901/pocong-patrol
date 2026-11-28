@@ -53,9 +53,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	logger.Info("database migrations complete", "applied", applied)
 
+	var client whatsapp.WhatsAppClient = whatsapp.DryRunClient{Logger: logger, FixtureDirectory: media.UploadDirectory + "/.dry-run"}
+	if !cfg.WhatsAppDryRun {
+		client = whatsapp.NewGraphClient(cfg.WhatsAppPhoneNumberID, cfg.WhatsAppAccessToken)
+	}
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),
-		Handler:           httpapi.NewRouter(pool, logger, cfg),
+		Handler:           httpapi.NewRouter(pool, logger, cfg, client),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	listener, err := net.Listen("tcp", server.Addr)
@@ -64,10 +68,6 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	workersCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
-	var client whatsapp.WhatsAppClient = whatsapp.DryRunClient{Logger: logger, FixtureDirectory: media.UploadDirectory + "/.dry-run"}
-	if !cfg.WhatsAppDryRun {
-		client = whatsapp.NewGraphClient(cfg.WhatsAppPhoneNumberID, cfg.WhatsAppAccessToken)
-	}
 	geo := geocoder.NewNominatim(sqlc.New(pool), cfg.PilotBBox, os.Getenv("NOMINATIM_USER_AGENT"))
 	processor := pipeline.NewProcessor(client, cfg.ReplyEncKey, extractor.NewHTTPJSONExtractor(cfg.LLMDisabled),
 		geo, media.LocalStore{Directory: media.UploadDirectory}, cfg.PilotBBox, logger)

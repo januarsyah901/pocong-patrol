@@ -28,6 +28,10 @@ func TestDedupPostGIS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	replyMigration, err := os.ReadFile("../db/migrations/002_report_reply.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	type fixture struct {
 		ctx  context.Context
 		tx   pgx.Tx
@@ -51,7 +55,7 @@ func TestDedupPostGIS(t *testing.T) {
 			if _, err := tx.Exec(ctx, "CREATE SCHEMA phase6_test; SET LOCAL search_path = phase6_test, public"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := tx.Exec(ctx, string(migration)); err != nil {
+			if _, err := tx.Exec(ctx, string(migration)+"\n"+string(replyMigration)); err != nil {
 				t.Fatal(err)
 			}
 			f := fixture{ctx: ctx, tx: tx, q: sqlc.New(tx)}
