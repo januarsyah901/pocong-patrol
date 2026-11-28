@@ -25,19 +25,10 @@
 
   const map = L.map("map", { maxBounds: [[-85, -180], [85, 180]], minZoom: 2 })
     .setView([-7.72, 110.38], 12);
-  const osmCredit = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-  const fallbackTiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: osmCredit, maxZoom: 19, noWrap: true,
-  });
-  const tiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    attribution: `${osmCredit} &copy; <a href="https://carto.com/attributions">CARTO</a>`,
-    maxZoom: 19, noWrap: true,
-  });
-  tiles.once("tileerror", () => {
-    tiles.remove();
-    fallbackTiles.addTo(map);
-  });
-  tiles.addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    className: "night-basemap", maxZoom: 19, noWrap: true,
+  }).addTo(map);
   const markers = L.layerGroup().addTo(map);
   const heat = L.heatLayer ? L.heatLayer([], { radius: 24, blur: 18, maxZoom: 12 }) : null;
   if (!heat) {

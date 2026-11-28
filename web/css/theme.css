@@ -43,6 +43,10 @@ dialog::backdrop { background: rgb(15 23 42 / 72%); }
 #map-message:empty, #detail-message:empty { display: none; }
 .patrol-marker { display: block; width: 100%; height: 100%; }
 #legend .patrol-marker { display: inline-block; width: 2rem; height: 2rem; vertical-align: middle; }
+.night-basemap {
+  filter: invert(0.9) hue-rotate(175deg) saturate(0.6);
+}
+
 .leaflet-marker-icon:focus-visible { outline: 2px solid var(--accent); }
 #map .leaflet-control-attribution, #map .leaflet-bar a { background: var(--night); color: var(--text); }
 #map .leaflet-control-attribution a { color: var(--accent); }
