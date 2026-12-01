@@ -150,3 +150,8 @@ Semua tiket pertama auto-terverifikasi dengan dua konfirmasi sebelum admin memin
 
 - Compose kembali berjalan, PostGIS sehat, dan tujuh endpoint di port 18088 memberi HTTP 200 (`/healthz`, `/readyz`, `/`, `/admin`, `/api/issues`, `/api/stats`, `/api/heatmap`).
 - Penyebab status Exited 255 sebelumnya belum terkonfirmasi. `.env` terverifikasi gitignored. ORCA_TEAM.md diperiksa dan berisi catatan tim tanpa kredensial.
+
+### 3. WhatsApp sandbox
+
+- Webhook GET mengembalikan challenge yang sama dengan HTTP 200 untuk token benar dan HTTP 403 untuk token salah. Simulator POST memakai HMAC dari `WHATSAPP_APP_SECRET` dan menerbitkan tiket dry-run yang terverifikasi setelah laporan warga kedua.
+- `WHATSAPP_ACCESS_TOKEN` dan `WHATSAPP_PHONE_NUMBER_ID` TIDAK ADA di env aktif, konfigurasi Pocong Patrol, dan konfigurasi pengguna yang diperiksa. `WHATSAPP_DRY_RUN=true`. AC-14 live menunggu pemilik membuka Meta App Dashboard → WhatsApp → API Setup, membuat access token dan menyalin Phone number ID nomor uji ke `.env` lokal. Pemilik perlu mencocokkan `WHATSAPP_APP_SECRET` dengan Meta App Secret, menyiapkan callback HTTPS dan langganan `messages`, serta mendaftarkan nomor penguji. Setelah itu, jalankan uji laporan masuk, tiket, dan balasan pada WhatsApp sandbox.

@@ -86,7 +86,7 @@ Untuk foto, salin JPEG uji ke `/data/uploads/.dry-run/demo-photo` di kontainer A
    - Cloudflare Quick Tunnel — `cloudflared tunnel --url http://localhost:18088`. [Panduan Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
    - ngrok — setelah memasang agent dan mengonfigurasi authtoken, jalankan `ngrok http 18088`. [Panduan ngrok](https://ngrok.com/docs/start)
 2. Di aplikasi Meta sandbox, set callback ke `https://<host-tunnel>/webhook/whatsapp`, masukkan `WHATSAPP_VERIFY_TOKEN`, dan subscribe ke `messages`.
-3. Isi kredensial sandbox di `.env` lokal. Samakan `WHATSAPP_APP_SECRET` dengan app secret Meta, isi token dan phone-number ID, set `WHATSAPP_DRY_RUN=false`, lalu jalankan `docker compose up -d` agar API membaca konfigurasi baru. Gunakan nomor penerima yang terdaftar untuk sandbox.
+3. Isi kredensial sandbox di `.env` lokal. Samakan `WHATSAPP_APP_SECRET` dengan app secret Meta, isi `WHATSAPP_ACCESS_TOKEN` dari Generate access token dan `WHATSAPP_PHONE_NUMBER_ID` dari Phone number ID untuk nomor uji di Meta App Dashboard → WhatsApp → API Setup, set `WHATSAPP_DRY_RUN=false`, lalu jalankan `docker compose up -d` agar API membaca konfigurasi baru. Gunakan nomor penerima yang terdaftar untuk sandbox.
 
 ## Demo tiga menit
 
@@ -109,7 +109,7 @@ docker run --rm --network pocong-patrol_default \
   sh -c 'apk add --no-cache gcc musl-dev && CGO_ENABLED=1 go test -race -count=1 ./...'
 
 docker run --rm --network pocong-patrol_default \
-  -e DATABASE_URL -e LLM_DISABLED -e PILOT_BBOX -e NOMINATIM_USER_AGENT \
+  --env-file .env \
   -v "$PWD:/src" -w /src golang:1.23-alpine go run ./cmd/eval
 ```
 
