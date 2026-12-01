@@ -143,3 +143,10 @@ Semua tiket pertama auto-terverifikasi dengan dua konfirmasi sebelum admin memin
 - [ ] Tautan video publik. Unggah MP4 cadangan atau rekam versi live dengan Meta sandbox.
 - [ ] Bukti penggunaan Kiro CLI sesuai konstitusi proyek. Riwayat repo mencatat spesifikasi Kiro dan pengerjaan dengan Codex. Penggunaan Kiro CLI belum terverifikasi dari repo.
 - [ ] Pemilik mengisi dan mengirim form Devpost.
+
+## Finishing — 1 Des 2026 WIB
+
+### 1. Pemulihan layanan
+
+- Compose kembali berjalan, PostGIS sehat, dan tujuh endpoint di port 18088 memberi HTTP 200 (`/healthz`, `/readyz`, `/`, `/admin`, `/api/issues`, `/api/stats`, `/api/heatmap`).
+- Penyebab status Exited 255 sebelumnya belum terkonfirmasi. `.env` terverifikasi gitignored. ORCA_TEAM.md diperiksa dan berisi catatan tim tanpa kredensial.
