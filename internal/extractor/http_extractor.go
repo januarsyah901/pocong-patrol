@@ -41,7 +41,8 @@ func (e *HTTPJSONExtractor) FallbackOnly() bool {
 func (e *HTTPJSONExtractor) Extract(ctx context.Context, message CitizenMessage) (Extraction, error) {
 	if !e.FallbackOnly() {
 		body, err := json.Marshal(map[string]any{
-			"model": e.model,
+			"model":  e.model,
+			"stream": false,
 			"messages": []map[string]string{
 				{"role": "system", "content": systemPrompt},
 				{"role": "user", "content": citizenPrompt(message.Text)},

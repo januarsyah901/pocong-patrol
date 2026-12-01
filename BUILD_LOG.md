@@ -160,3 +160,9 @@ Semua tiket pertama auto-terverifikasi dengan dua konfirmasi sebelum admin memin
 
 - `ffprobe` mengonfirmasi rekaman asli H.264 1366×768, 180,000 detik dan 3.281.695 byte. Dekode penuh tanpa error. Salinan unggah lokal `data/pocong-patrol-demo-upload.mp4` berdurasi 179,100 detik dan juga lolos dekode penuh. Salinan dibuat agar memenuhi durasi kurang dari tiga menit.
 - Judul, deskripsi dan tag siap di [docs/VIDEO_UPLOAD.md](docs/VIDEO_UPLOAD.md). Unggah publik YouTube menunggu login pemilik. Tautan README masih menunggu URL publik.
+
+### 2. Groq via 9Router
+
+- 9Router lokal memiliki enam koneksi Groq aktif. Evaluasi menggunakan `groq/openai/gpt-oss-120b` lewat endpoint kompatibel OpenAI. Klien sekarang mengirim `stream: false` secara eksplisit. 9Router sebelumnya mengembalikan respons yang tidak bisa didekode sebagai satu objek JSON bila parameter tersebut tidak dikirim. Uji regresi mencakup kontrak JSON Schema non-streaming.
+- Konfigurasi aktif tersimpan di `.env` lokal yang diabaikan Git. Eval awal dengan Groq memproses 30/30 pesan tanpa fallback. Kategori 28/30 (93,3%), bukan laporan 5/5 (100%), lokasi 9/25 (36,0%), presisi spasial fixture 3/3 (100%), dan merge pasangan hasil ekstraksi 0/3. AC-12 belum lulus karena lokasi di bawah 70%.
+- Build Compose, ketujuh endpoint, simulasi tiket dan dedup berpanduan pin, serta suite race dengan PostGIS lulus. Satu eksekusi bersamaan mengalami timeout saat membuat skema fixture yang sama. Eksekusi tunggal berikutnya lulus.
