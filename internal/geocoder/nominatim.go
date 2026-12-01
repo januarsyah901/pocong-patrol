@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +41,9 @@ type Nominatim struct {
 
 var requestSlot = make(chan struct{}, 1)
 
+// A bare alley number is not a unique address in the pilot area.
+var unnamedAlley = regexp.MustCompile(`^(?:(?:depan|dekat|dpn|dkt) )?(?:gang|gg\.?) *(?:[0-9]+[a-z]?|[ivxlcdm]+)?$`)
+
 func NewNominatim(cache *sqlc.Queries, bbox config.BBox, userAgent string) *Nominatim {
 	if strings.TrimSpace(userAgent) == "" {
 		userAgent = "Pocong Patrol (https://github.com/januarsyah901/pocong-patrol)"
@@ -49,7 +53,7 @@ func NewNominatim(cache *sqlc.Queries, bbox config.BBox, userAgent string) *Nomi
 
 func (n *Nominatim) Geocode(ctx context.Context, query string) (Point, bool, error) {
 	query = strings.ToLower(strings.Join(strings.Fields(query), " "))
-	if query == "" {
+	if query == "" || unnamedAlley.MatchString(query) {
 		return Point{}, false, nil
 	}
 	entry, err := n.cache.LookupGeocode(ctx, query)
