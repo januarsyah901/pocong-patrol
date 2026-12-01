@@ -173,3 +173,37 @@ Semua tiket pertama auto-terverifikasi dengan dua konfirmasi sebelum admin memin
 - Hasil akhir eval dari 30 pesan memakai fallback sekali. Kategori 30/30 (100%), bukan laporan 5/5 (100%), lokasi 11/25 (44,0%), presisi dedup spasial fixture 3/3 (100%) dengan 0 false increment dan 0 merge lintas kategori. Satu dari tiga pasangan hasil ekstraksi punya dua koordinat dan 0/3 pasangan tergabung. Exit eval 1 karena lokasi belum mencapai 70%.
 - Teks tentang Pasar Condongcatur menghasilkan tiket geocoded dan balasan dry-run. Simulator dengan LLM aktif dan pin meluluskan alur tiket, detail publik, dan dua konfirmasi pada tiket yang sama. Tujuh endpoint kembali HTTP 200. Satu titik sintetis salah dari simulasi sebelum guard dihapus setelah verifikasi.
 - Nominatim mengembalikan lokasi Monjali sekitar 1,62 km dan Pasar Colombo sekitar 1,97 km dari acuan dataset. Hasil untuk Jl. Kaliurang km 9 berjarak sekitar 659 m. Hasil UII masuk batas 500 m tetapi masih terlalu jauh dari pin pasangan untuk dedup 30 m. Patokan generik dan ruas panjang belum menentukan satu titik yang bisa dipercaya. Benchmark dan titik acuan dipertahankan.
+
+### 6. Paket submit dan laporan akhir
+
+Pengerjaan memakai sesi Codex aktif melalui API dengan tool shell di repo `pocong-patrol` pada branch `main`. Model yang diminta `gpt-6.2-sol`. Metadata sesi tidak menampilkan perintah peluncuran atau ID model aktual untuk verifikasi independen. Semua perintah Go dijalankan di Docker `golang:1.23-alpine`.
+
+| Langkah | Status | Commit |
+| --- | --- | --- |
+| 1. Hidupkan layanan | SELESAI. Log Postgres menunjukkan pemulihan setelah shutdown tidak bersih. Pemicu awal Exited 255 belum diketahui. | `9a4e241` |
+| 2. Groq / 9Router | SELESAI untuk aktivasi dan evaluasi. AC-12 gagal di lokasi. | `b5d4694` |
+| 3. WhatsApp | SELESAI untuk handshake dan dry-run. AC-14 live tertunda. | `26525d8` |
+| 4. Perbaikan lokasi | SELESAI satu putaran. Suite `go test -race -count=1 ./...` dengan PostGIS dan tujuh endpoint lulus. | `1f30dde` |
+| 5. Video | SELESAI untuk verifikasi dan paket unggah. Publikasi menunggu pemilik. | `cde84fe` |
+| 6. Paket submit | SELESAI untuk repo, audit, dan checklist. Form menunggu pemilik. | Commit yang ditunjuk `v1.1.0-kiroween` |
+
+| Eval akhir `testdata/eval_30.json` | Hasil | Target |
+| --- | ---: | ---: |
+| Kategori | 30/30 (100%) | ≥ 85% |
+| Bukan laporan | 5/5 (100%) | ≥ 80% |
+| Lokasi ≤ 500 m | 11/25 (44,0%) | ≥ 70%, gagal |
+| Presisi dedup spasial dengan koordinat acuan | 3/3 (100%) | ≥ 90% |
+| Pasangan positif hasil ekstraksi yang benar-benar tergabung | 0/3 | — |
+
+Repo GitHub terverifikasi publik, LICENSE terdeteksi sebagai MIT, dan spec, plan, tasks serta README terlacak. `.env.example` memakai placeholder dan default demo sesuai quickstart. Audit nilai konfigurasi aktif dan pola kredensial atas Git index, tracked files, diff staged, pesan commit dan blob riwayat tidak menemukan kecocokan. Rilis baru `v1.1.0-kiroween` mempertahankan tag `v1.0.0-kiroween` pada commit sebelumnya.
+
+#### Checklist Devpost — sebelum 5 Des 2026, 05:00 WIB
+
+- [x] Judul **Pocong Patrol**. Kategori **Frankenstein**. Tagline **Lapor lewat chat, biar pocong yang ronda.**
+- [x] Deskripsi proyek. Warga melaporkan kerusakan infrastruktur lewat WhatsApp. Go memproses pesan dan ekstraksi LLM, meminta pin saat lokasi kurang jelas, lalu PostGIS menggabungkan laporan sejenis dalam radius 30 m. Peta publik memperlihatkan laporan dan heatmap. Dashboard admin menangani triase, riwayat status, dan ekspor CSV.
+- [x] Stack dan repo publik. Go, PostgreSQL/PostGIS, Groq melalui 9Router, Nominatim, WhatsApp Cloud API, dan Leaflet. [Repo GitHub](https://github.com/januarsyah901/pocong-patrol)
+- [ ] Pemilik unggah `data/pocong-patrol-demo-upload.mp4` sebagai **Public** di YouTube dan isi tautan yang dapat diputar tanpa login. Metadata ada di [paket unggah](docs/VIDEO_UPLOAD.md). Codex dapat mengganti placeholder README setelah URL tersedia.
+- [ ] Pemilik sediakan URL aplikasi fungsional bagi juri dan pertahankan akses selama masa penjurian. Layanan saat ini terverifikasi di port lokal 18088. Jika login diperlukan, sertakan akses demo dan petunjuk uji hanya melalui kolom privat untuk juri sesuai aturan, serta gunakan fixture sintetis.
+- [ ] Pemilik isi tulisan penggunaan Kiro berdasarkan penggunaan yang benar-benar dilakukan. Spec, plan, dan tasks tersedia sebagai artefak. Penggunaan Kiro aktual belum terverifikasi dari sesi ini.
+- [ ] Pemilik konfirmasi profil peserta atau anggota tim, kelayakan, pengungkapan karya sebelumnya bila ada, dan kategori bonus hanya jika memenuhi syarat. Pemilik periksa semua field wajib dan kirim form. [Aturan resmi Kiroween](https://kiroween.devpost.com/rules)
+- [ ] Untuk AC-14 live, pemilik menyediakan `WHATSAPP_ACCESS_TOKEN` dan `WHATSAPP_PHONE_NUMBER_ID` melalui Meta App Dashboard → WhatsApp → API Setup serta menyambungkan callback HTTPS dan nomor penguji. Keduanya TIDAK ADA pada konfigurasi yang diperiksa. Codex dapat memverifikasi laporan, tiket dan balasan setelah sandbox siap. Demo offline siap dipakai.

@@ -33,7 +33,7 @@ Butuh Docker dan Docker Compose. Salin `.env.example` ke `.env` untuk instalasi 
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL` | Kredensial Postgres dan DSN dengan hostname `db` untuk Compose. Samakan password dan nama DB di kedua sisi. |
 | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Kunci HMAC POST dan token challenge GET yang terpisah. Gunakan nilai acak untuk demo lokal. |
 | `WHATSAPP_DRY_RUN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Set `true` untuk dry-run dan kosongkan dua kredensial Graph API. |
-| `LLM_DISABLED`, `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | Set `LLM_DISABLED=true` untuk keyword fallback. Empat variabel lain dipakai oleh extractor HTTP jika diaktifkan. |
+| `LLM_DISABLED`, `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | Set `LLM_DISABLED=true` untuk keyword fallback. Extractor HTTP membaca `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_BASE_URL`. `LLM_PROVIDER` mencatat provider yang dipilih. |
 | `PILOT_BBOX`, `NOMINATIM_USER_AGENT` | Batas pilot minLng,minLat,maxLng,maxLat dan identitas klien geocoder. |
 | `PHONE_PEPPER`, `REPLY_ENC_KEY`, `ADMIN_JWT_SECRET` | Kunci yang berbeda untuk hash warga, enkripsi alamat balasan, dan JWT. `REPLY_ENC_KEY` wajib 32 byte dalam hex. |
 | `SEED_ADMIN_USER`, `SEED_ADMIN_PASS` | Login admin demo. Seeder menyimpan bcrypt dan memperbarui password akun yang sama saat dijalankan ulang. |
@@ -121,8 +121,8 @@ Spesifikasi, rencana, dan tugas ada di [.kiro/specs](.kiro/specs/001-pocong-patr
 - [x] Kategori — **Frankenstein** (solo)
 - [x] Deskripsi — Bot ronda warga yang mengubah laporan WhatsApp menjadi tiket, menggabungkan laporan berdekatan, dan menampilkan progres penanganan di peta publik.
 - [x] Repo publik — [januarsyah901/pocong-patrol](https://github.com/januarsyah901/pocong-patrol)
-- [x] Rilis — [v1.0.0-kiroween](https://github.com/januarsyah901/pocong-patrol/tree/v1.0.0-kiroween).
-- [x] Rekaman lokal 3:00 — `data/pocong-patrol-demo-offline.mp4` di mesin dev. Rekaman memakai browser dan balasan webhook dry-run dengan teks di layar.
+- [x] Rilis — [v1.1.0-kiroween](https://github.com/januarsyah901/pocong-patrol/tree/v1.1.0-kiroween).
+- [x] Rekaman lokal 3:00 — `data/pocong-patrol-demo-offline.mp4` di mesin dev. Rekaman memakai browser dan balasan webhook dry-run dengan teks di layar. Salinan unggah 179,1 detik dan metadata tersedia melalui [paket video](docs/VIDEO_UPLOAD.md).
 - [ ] Tautan video publik — menyusul. Unggah MP4 fallback atau rekam chat WhatsApp live dari Mac setelah kredensial Meta sandbox tersedia.
 - [ ] Bukti penggunaan Kiro CLI sesuai konstitusi proyek — belum terverifikasi dari repo.
 - [ ] Submit Devpost oleh pemilik proyek.
