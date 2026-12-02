@@ -207,3 +207,11 @@ Repo GitHub terverifikasi publik, LICENSE terdeteksi sebagai MIT, dan spec, plan
 - [ ] Pemilik isi tulisan penggunaan Kiro berdasarkan penggunaan yang benar-benar dilakukan. Spec, plan, dan tasks tersedia sebagai artefak. Penggunaan Kiro aktual belum terverifikasi dari sesi ini.
 - [ ] Pemilik konfirmasi profil peserta atau anggota tim, kelayakan, pengungkapan karya sebelumnya bila ada, dan kategori bonus hanya jika memenuhi syarat. Pemilik periksa semua field wajib dan kirim form. [Aturan resmi Kiroween](https://kiroween.devpost.com/rules)
 - [ ] Untuk AC-14 live, pemilik menyediakan `WHATSAPP_ACCESS_TOKEN` dan `WHATSAPP_PHONE_NUMBER_ID` melalui Meta App Dashboard → WhatsApp → API Setup serta menyambungkan callback HTTPS dan nomor penguji. Keduanya TIDAK ADA pada konfigurasi yang diperiksa. Codex dapat memverifikasi laporan, tiket dan balasan setelah sandbox siap. Demo offline siap dipakai.
+
+## Finishing run — 2 Des 2026 WIB
+
+### 1. Ketahanan layanan
+
+- API dan PostGIS memakai `restart: unless-stopped`. Healthcheck API memanggil `/healthz` lewat wget yang sudah ada dalam image Alpine.
+- `docker compose up -d --no-build --wait` menerapkan konfigurasi Compose. Kedua container terverifikasi healthy. `/healthz`, `/readyz`, `/`, `/admin`, `/api/issues`, `/api/stats`, dan `/api/heatmap` semuanya HTTP 200 di port 18088.
+- Penyebab Exited 255 lama tidak bisa dipastikan karena log container lama hilang. Mitigasi yang diterapkan adalah restart policy dan healthcheck API.

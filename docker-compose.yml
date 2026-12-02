@@ -1,5 +1,11 @@
 services:
   api:
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
     build: .
     env_file: .env
     environment:
@@ -13,6 +19,7 @@ services:
       - uploads:/data/uploads
 
   db:
+    restart: unless-stopped
     image: postgis/postgis:16-3.4-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pocong}
