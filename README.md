@@ -82,11 +82,12 @@ Untuk foto, salin JPEG uji ke `/data/uploads/.dry-run/demo-photo` di kontainer A
 
 ## Meta WhatsApp sandbox melalui HTTPS
 
-1. Jalankan salah satu tunnel di mesin yang menjalankan Compose.
-   - Cloudflare Quick Tunnel — `cloudflared tunnel --url http://localhost:18088`. [Panduan Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
-   - ngrok — setelah memasang agent dan mengonfigurasi authtoken, jalankan `ngrok http 18088`. [Panduan ngrok](https://ngrok.com/docs/start)
-2. Di aplikasi Meta sandbox, set callback ke `https://<host-tunnel>/webhook/whatsapp`, masukkan `WHATSAPP_VERIFY_TOKEN`, dan subscribe ke `messages`.
-3. Isi kredensial sandbox di `.env` lokal. Samakan `WHATSAPP_APP_SECRET` dengan app secret Meta, isi `WHATSAPP_ACCESS_TOKEN` dari Generate access token dan `WHATSAPP_PHONE_NUMBER_ID` dari Phone number ID untuk nomor uji di Meta App Dashboard → WhatsApp → API Setup, set `WHATSAPP_DRY_RUN=false`, lalu jalankan `docker compose up -d` agar API membaca konfigurasi baru. Gunakan nomor penerima yang terdaftar untuk sandbox.
+1. Di Meta App Dashboard → WhatsApp → API Setup, ambil dua nilai yang masih perlu diisi di `.env` lokal.
+   - `WHATSAPP_ACCESS_TOKEN` dari **Generate access token**.
+   - `WHATSAPP_PHONE_NUMBER_ID` dari **Phone number ID** untuk nomor pengirim sandbox.
+2. Di konfigurasi webhook Meta, gunakan callback `https://sleeve-representative-home-nearest.trycloudflare.com/webhook/whatsapp` selama Quick Tunnel aktif dengan alamat ini. Masukkan nilai `WHATSAPP_VERIFY_TOKEN` dari `.env` dan subscribe ke field `messages`. API memakai token itu untuk handshake GET dan memvalidasi tanda tangan HMAC SHA-256 pada POST dengan `WHATSAPP_APP_SECRET`. Pastikan nilai app secret yang sudah dikonfigurasi cocok dengan aplikasi Meta yang dipakai.
+3. Tambahkan dan verifikasi nomor WhatsApp penguji di daftar penerima sandbox pada API Setup. Uji handshake lokal dengan `sim -mode challenge` dan alur dry-run dengan `sim -mode demo`. Konfigurasi saat ini memakai `WHATSAPP_DRY_RUN=true`.
+4. Saat pemilik siap menguji balasan live dan kedua nilai sudah diisi, set `WHATSAPP_DRY_RUN=false` dan jalankan `docker compose up -d`. Kirim laporan dari nomor penguji ke nomor pengirim sandbox, lalu periksa tiket di aplikasi dan balasan yang diterima di WhatsApp.
 
 ## Demo tiga menit
 
