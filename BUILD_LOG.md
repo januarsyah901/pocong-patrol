@@ -229,3 +229,8 @@ Repo GitHub terverifikasi publik, LICENSE terdeteksi sebagai MIT, dan spec, plan
 - `.env` lokal tidak memuat `WHATSAPP_ACCESS_TOKEN` atau `WHATSAPP_PHONE_NUMBER_ID`. `WHATSAPP_DRY_RUN=true`.
 - `cmd/sim -mode challenge` lulus dan menerima kembali challenge dengan token benar. GET dengan token salah memberi HTTP 403. POST tanpa pesan dengan HMAC valid memberi HTTP 200, dan HMAC salah memberi HTTP 401.
 - README memuat callback HTTPS `/webhook/whatsapp`, token verifikasi yang sudah dikonfigurasi, pencocokan app secret untuk HMAC, langganan `messages`, nomor penguji terverifikasi, dan langkah beralih ke balasan live. Dua nilai yang masih diperlukan berasal dari Meta App Dashboard → WhatsApp → API Setup, yaitu `WHATSAPP_ACCESS_TOKEN` dan `WHATSAPP_PHONE_NUMBER_ID`. Uji end-to-end Meta live menunggu pemilik.
+
+### 4. Video demo
+
+- `ffprobe` dan dekode penuh FFmpeg lulus untuk kedua MP4 H.264 1366×768. Rekaman `data/pocong-patrol-demo-offline.mp4` berdurasi 180,000 detik dan berukuran 3.281.695 byte. Salinan unggah `data/pocong-patrol-demo-upload.mp4` berdurasi 179,100 detik dan berukuran 3.280.273 byte.
+- Salinan unggah dan metadata (judul, deskripsi, tag) cocok dengan [docs/VIDEO_UPLOAD.md](docs/VIDEO_UPLOAD.md). Pemeriksaan konfigurasi lokal yang relevan tidak menemukan OAuth upload YouTube yang sah untuk proyek ini. Video siap diunggah sebagai Public oleh pemilik kanal. URL publik masih TODO.
