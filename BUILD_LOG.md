@@ -215,3 +215,11 @@ Repo GitHub terverifikasi publik, LICENSE terdeteksi sebagai MIT, dan spec, plan
 - API dan PostGIS memakai `restart: unless-stopped`. Healthcheck API memanggil `/healthz` lewat wget yang sudah ada dalam image Alpine.
 - `docker compose up -d --no-build --wait` menerapkan konfigurasi Compose. Kedua container terverifikasi healthy. `/healthz`, `/readyz`, `/`, `/admin`, `/api/issues`, `/api/stats`, dan `/api/heatmap` semuanya HTTP 200 di port 18088.
 - Penyebab Exited 255 lama tidak bisa dipastikan karena log container lama hilang. Mitigasi yang diterapkan adalah restart policy dan healthcheck API.
+
+### 2. AC-12 lokasi
+
+- Satu putaran geocoding menguji kueri awal dan hingga dua varian regional, meminta maksimal lima kandidat per kueri, menyaring koordinat ke `PILOT_BBOX`, dan mengurutkan kandidat menurut kecocokan token nama fitur serta jenis alamat. Alias Monjali diperluas ke Monumen Jogja Kembali. Koordinat berasal dari Nominatim saat runtime. Dataset dan koordinat acuannya tidak berubah.
+- Sebelum eval, `DELETE FROM geocode_cache` via psql di service db menghapus 32 baris cache lama, termasuk entri dengan TTL 30 hari.
+- Eval `testdata/eval_30.json` di Docker `golang:1.23-alpine` memberi kategori 30/30 (100%), bukan laporan 5/5 (100%), lokasi 11/25 (44%, termasuk 9 pin dan 2 dari 16 sampel tanpa pin), dan fallback 2/30. Exit 1 karena lokasi di bawah target 70%. Putaran geocoding dihentikan di sini.
+- Dedup dengan fixture acuan mencapai presisi 3/3 (100%) dan merge pasangan positif 3/3, dengan 0/3 false increment dari pelapor yang sama dan 0/3 merge lintas kategori. Dari hasil ekstraksi, 2/3 pasangan memiliki dua koordinat dan 0/3 pasangan positif tergabung.
+- `go test -race -count=1 ./...` lulus dengan `build-base`, `CGO_ENABLED=1`, dan `POCONG_TEST_DB_URL` mengarah ke PostGIS Compose. Image API dibangun ulang untuk memasang kode geocoding. Setelah deploy, API dan db healthy dan tujuh endpoint lokal kembali HTTP 200.
