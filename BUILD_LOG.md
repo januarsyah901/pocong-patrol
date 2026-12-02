@@ -243,3 +243,16 @@ Repo GitHub terverifikasi publik, LICENSE terdeteksi sebagai MIT, dan spec, plan
 - Spec, plan, dan tasks dibuat melalui skill spec-kit di Gemini. Pembangunan fase menggunakan Codex CLI dengan model yang diminta `gpt-6.2-sol`. Penggunaan Kiro CLI belum terverifikasi dari repo.
 - Audit membandingkan nilai kredensial aktif dan mencari pola token, private key, dan isian kredensial literal pada Git index, file kerja terlacak, pesan commit, dan blob riwayat. Tidak ada temuan pada pola yang diperiksa. `.env` diabaikan Git dan bidang kredensial pada `.env.example` memakai placeholder.
 - Perubahan Compose dan kode geocoding memerlukan tag baru `v1.2.0-kiroween` pada commit laporan akhir. Tag `v1.1.0-kiroween` tetap menunjuk `d753108`.
+
+### 6. Laporan akhir
+
+| Langkah | Status | Bukti Git |
+| --- | --- | --- |
+| 1. Ketahanan layanan | Selesai. API dan db healthy dengan `unless-stopped`. Ketujuh endpoint HTTP 200 setelah deploy terakhir. | `6e75ca3` |
+| 2. AC-12 lokasi | Satu putaran selesai. Kategori 30/30, bukan laporan 5/5, lokasi 11/25 (44%, target 70% belum tercapai). Presisi dedup fixture 3/3, merge hasil ekstraksi 0/3. Suite race dan integrasi PostGIS lulus. | `2e05208` |
+| 3. WhatsApp | Handshake dan HMAC lokal lulus. Sandbox live menunggu dua nilai Meta. Dry-run aktif. | `bae92b2` |
+| 4. Video | Kedua MP4 lolos verifikasi. Salinan 179,100 detik dan metadata siap. Publikasi YouTube dan URL menunggu pemilik. | `dfbb18b` |
+| 5. Paket submit | Checklist lengkap dengan URL aplikasi terverifikasi dan URL video TODO. Audit Git tidak menemukan pola kredensial yang diperiksa. | `2f7fb94` |
+| 6. Laporan dan tag | Laporan ini berada pada commit final yang ditunjuk tag rilis baru. | `v1.2.0-kiroween` |
+
+Pemilik masih perlu mengunggah video sebagai Public dan menyediakan URL, mengisi dua nilai Meta serta menguji sandbox live, membuat DNS `pocong-patrol.hallojanu.me` bila memakai hostname permanen, dan mengirim formulir Devpost. Bukti pemakaian Kiro CLI masih belum terverifikasi.
