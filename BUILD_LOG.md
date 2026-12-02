@@ -234,3 +234,12 @@ Repo GitHub terverifikasi publik, LICENSE terdeteksi sebagai MIT, dan spec, plan
 
 - `ffprobe` dan dekode penuh FFmpeg lulus untuk kedua MP4 H.264 1366×768. Rekaman `data/pocong-patrol-demo-offline.mp4` berdurasi 180,000 detik dan berukuran 3.281.695 byte. Salinan unggah `data/pocong-patrol-demo-upload.mp4` berdurasi 179,100 detik dan berukuran 3.280.273 byte.
 - Salinan unggah dan metadata (judul, deskripsi, tag) cocok dengan [docs/VIDEO_UPLOAD.md](docs/VIDEO_UPLOAD.md). Pemeriksaan konfigurasi lokal yang relevan tidak menemukan OAuth upload YouTube yang sah untuk proyek ini. Video siap diunggah sebagai Public oleh pemilik kanal. URL publik masih TODO.
+
+### 5. Paket submit, URL publik, dan audit Git
+
+- Checklist Devpost final untuk tenggat 5 Des 2026 pukul 05:00 WIB tersedia di [README](README.md#checklist-devpost). Judul **Pocong Patrol**, kategori **Frankenstein**, repo [januarsyah901/pocong-patrol](https://github.com/januarsyah901/pocong-patrol), rilis `v1.2.0-kiroween`, dan **TODO URL video publik** dengan [paket unggah](docs/VIDEO_UPLOAD.md). Pemilik mengirim formulir Devpost.
+- URL aplikasi berfungsi. Fetch ulang setelah deploy pada 2 Des mengembalikan HTTP 200 untuk `/healthz` dengan status `ok` dan HTTP 200 untuk `/api/issues` dengan 41 item. [Pocong Patrol](https://sleeve-representative-home-nearest.trycloudflare.com)
+- Aplikasi memakai Quick Tunnel. Curl non-browser sebelumnya mendapat HTTP 403 dari Cloudflare. Fetch ulang berhasil dengan user-agent browser dan dengan user-agent curl. URL dapat berubah jika tunnel restart. Unit systemd user `pocong-quick-tunnel` aktif dan enabled, dengan `Restart=always` dan `Linger=yes`. Hostname permanen `pocong-patrol.hallojanu.me` memerlukan record DNS di dashboard Cloudflare oleh pemilik. Wildcard DNS belum tersedia dan konektor Cloudflare belum terhubung.
+- Spec, plan, dan tasks dibuat melalui skill spec-kit di Gemini. Pembangunan fase menggunakan Codex CLI dengan model yang diminta `gpt-6.2-sol`. Penggunaan Kiro CLI belum terverifikasi dari repo.
+- Audit membandingkan nilai kredensial aktif dan mencari pola token, private key, dan isian kredensial literal pada Git index, file kerja terlacak, pesan commit, dan blob riwayat. Tidak ada temuan pada pola yang diperiksa. `.env` diabaikan Git dan bidang kredensial pada `.env.example` memakai placeholder.
+- Perubahan Compose dan kode geocoding memerlukan tag baru `v1.2.0-kiroween` pada commit laporan akhir. Tag `v1.1.0-kiroween` tetap menunjuk `d753108`.

@@ -122,10 +122,13 @@ Spesifikasi, rencana, dan tugas ada di [.kiro/specs](.kiro/specs/001-pocong-patr
 - [x] Kategori — **Frankenstein** (solo)
 - [x] Deskripsi — Bot ronda warga yang mengubah laporan WhatsApp menjadi tiket, menggabungkan laporan berdekatan, dan menampilkan progres penanganan di peta publik.
 - [x] Repo publik — [januarsyah901/pocong-patrol](https://github.com/januarsyah901/pocong-patrol)
-- [x] Rilis — [v1.1.0-kiroween](https://github.com/januarsyah901/pocong-patrol/tree/v1.1.0-kiroween).
+- [x] Rilis — [v1.2.0-kiroween](https://github.com/januarsyah901/pocong-patrol/tree/v1.2.0-kiroween).
+- [x] URL aplikasi publik — `/healthz` HTTP 200 dan `/api/issues` berisi 41 item saat verifikasi 2 Des 2026. [Buka Pocong Patrol](https://sleeve-representative-home-nearest.trycloudflare.com)
 - [x] Rekaman lokal 3:00 — `data/pocong-patrol-demo-offline.mp4` di mesin dev. Rekaman memakai browser dan balasan webhook dry-run dengan teks di layar. Salinan unggah 179,1 detik dan metadata tersedia melalui [paket video](docs/VIDEO_UPLOAD.md).
-- [ ] Tautan video publik — menyusul. Unggah MP4 fallback atau rekam chat WhatsApp live dari Mac setelah kredensial Meta sandbox tersedia.
-- [ ] Bukti penggunaan Kiro CLI sesuai konstitusi proyek — belum terverifikasi dari repo.
+- [ ] **TODO URL video publik**. Pemilik mengunggah `data/pocong-patrol-demo-upload.mp4` sebagai Public dan menambahkan URL. [Judul, deskripsi, dan tag](docs/VIDEO_UPLOAD.md)
+- [ ] Penggunaan Kiro CLI belum terverifikasi dari repo. Spec, plan, dan tasks dibuat melalui skill spec-kit di Gemini. Pembangunan fase dilakukan melalui Codex CLI dengan model yang diminta `gpt-6.2-sol`.
 - [ ] Submit Devpost oleh pemilik proyek.
+
+Aplikasi publik memakai Cloudflare Quick Tunnel. Sebelumnya curl non-browser mendapat HTTP 403 dari Cloudflare. Verifikasi fetch pada 2 Des berhasil. URL dapat berubah saat tunnel restart. Systemd user service `pocong-quick-tunnel` terverifikasi enabled, dengan `Restart=always` dan `Linger=yes`, sehingga proses dapat otomatis hidup lagi. Hostname permanen `pocong-patrol.hallojanu.me` membutuhkan record DNS yang dibuat pemilik lewat dashboard Cloudflare. Wildcard DNS belum tersedia dan konektor Cloudflare belum terhubung.
 
 Lisensi [MIT](LICENSE).
